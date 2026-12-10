@@ -17,6 +17,8 @@
   button, .semana { border:1px solid var(--line); background:#fff; border-radius:6px; padding:7px 12px; font:inherit; }
   button { cursor:pointer; }
   button.activa { background:var(--accent); color:#fff; border-color:var(--accent); }
+  #btnActualizar { background:var(--accent); color:#fff; border-color:var(--accent); font-weight:650; }
+  #btnActualizar:disabled { opacity:.7; }
   .semana { display:inline-flex; align-items:center; gap:8px; font-weight:650; }
   .semana input { border:0; font:inherit; background:transparent; }
   .estado { margin:0 0 8px; color:var(--muted); white-space:pre-line; }
@@ -93,6 +95,7 @@
     <button type="button" id="btnGraficas">Gráficas</button>
     <button type="button" id="btnOperador">Por operador</button>
     <label class="semana">Semana del <input type="date" id="semana" value="2026-12-07"></label>
+    <button type="button" id="btnActualizar">Actualizar</button>
   </div>
   <p class="estado" id="estado"></p>
   <div class="kpis" id="kpis"></div>
@@ -312,6 +315,28 @@ function mostrar(nombre) {
 const HOJA = "https://docs.google.com/spreadsheets/d/1lt9KyIA2dLe1UWGZwvZT-tG4MF9w9iWGn45io8saew4/export?format=csv&gid=2535843";
 let capturaTexto = "";
 let enVivo = false;
+let actualizando = false;
+function pedirCaptura() {
+  if (actualizando) return;
+  actualizando = true;
+  const btn = document.getElementById("btnActualizar");
+  if (btn) { btn.disabled = true; btn.textContent = "Actualizando..."; }
+  document.getElementById("estado").textContent = "Actualizando la captura de hoy...";
+  fetch(HOJA + "&t=" + Date.now(), { cache: "no-store" }).then(r => {
+    if (!r.ok) throw new Error("captura");
+    return r.text();
+  }).then(texto => {
+    capturaTexto = texto;
+    enVivo = true;
+    actualizando = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
+    cargar(lunes);
+  }).catch(() => {
+    actualizando = false;
+    if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
+    document.getElementById("estado").textContent = `No se pudo leer la captura de hoy. Se muestra la última guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
+  });
+}
 function hoyIso() {
   const f = new Date();
   return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
@@ -469,24 +494,19 @@ function cargar(iso) {
     if (elegida && !lista.some(m => m.nombre === elegida)) elegida = "";
     mostrar(vista);
     if (capturaTexto) return;
-    document.getElementById("estado").textContent = "Actualizando la captura de hoy...";
   }
   if (capturaTexto) return;
-  fetch(HOJA, { cache: "no-store" }).then(r => {
-    if (!r.ok) throw new Error("captura");
-    return r.text();
-  }).then(texto => {
-    capturaTexto = texto;
-    enVivo = true;
-    cargar(lunes);
-  }).catch(() => {
-    document.getElementById("estado").textContent = `No se pudo leer la captura de hoy. Se muestra la última guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
-  });
+  pedirCaptura();
 }
 document.getElementById("btnMaquina").onclick = () => mostrar("maquina");
 document.getElementById("btnGraficas").onclick = () => mostrar("graficas");
 document.getElementById("btnOperador").onclick = () => mostrar("operador");
 document.getElementById("semana").onchange = e => cargar(e.target.value);
+document.getElementById("btnActualizar").onclick = () => {
+  if (actualizando) return;
+  capturaTexto = "";
+  pedirCaptura();
+};
 cargar(hoyIso());
 </script>
 </body>
