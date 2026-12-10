@@ -56,6 +56,19 @@
   .val .extra { display:block; font-size:11px; font-weight:500; color:var(--muted); }
   .val.verde, .verde { color:#0f6b4c; }
   .val.rojo, .rojo { color:#9d1c1c; }
+  .c-mil { color:#1565c0; }
+  .c-tot { color:#283593; }
+  .c-kg { color:#b8860b; }
+  .c-desp { color:#d84315; }
+  .c-tm { color:#6a1b9a; }
+  .kpis .kpi-mil, .resumen .kpi-mil { background:#e3f2fd; border-color:#1565c0; }
+  .kpis .kpi-tot, .resumen .kpi-tot { background:#e8eaf6; border-color:#283593; }
+  .kpis .kpi-kg, .resumen .kpi-kg { background:#fff8e1; border-color:#b8860b; }
+  .kpis .kpi-desp, .resumen .kpi-desp { background:#fbe9e7; border-color:#d84315; }
+  .kpis .kpi-tm, .resumen .kpi-tm { background:#f3e5f5; border-color:#6a1b9a; }
+  th.c-mil, th.c-tot, th.c-kg, th.c-desp, th.c-tm { font-weight:750; }
+  button.fig .dt.c-mil { color:#1565c0; }
+  button.fig .extra .c-kg, button.fig .extra .c-desp, button.fig .extra .c-tm { font-weight:700; }
   #barrasMaquinas .corte, #barrasOperadores .corte { height:12px; }
   #tablaMaquinas h3 { font-size:22px; margin:4px 0 12px; }
   .resumen { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin:0 0 12px; }
@@ -199,14 +212,14 @@ function capOp(maquina, nombre) {
   return a ? { kilos: a[0], desp: a[1], tm: a[2] } : null;
 }
 function lineaCap(c) {
-  if (!c) return "— kg · desp. — · — h";
-  return `${miles(c.kilos)} kg · desp. ${miles(c.desp)} · ${miles(c.tm)} h`;
+  if (!c) return `<span class="c-kg">— kg</span> · <span class="c-desp">desp. —</span> · <span class="c-tm">— h</span>`;
+  return `<span class="c-kg">${miles(c.kilos)} kg</span> · <span class="c-desp">desp. ${miles(c.desp)}</span> · <span class="c-tm">${miles(c.tm)} h</span>`;
 }
 function barra(nombre, millares, maximo, pctN, extra) {
   const tono = claseCump(pctN);
   const base = Number.isFinite(millares) ? millares : 0;
   const w = maximo > 0 ? Math.max(base > 0 ? 1.2 : 0, base / maximo * 100) : 0;
-  return `<div class="barra-g" data-maq="${escapar(extra || "")}"><span class="nom">${escapar(nombre)}</span><span class="pista"><span class="relleno ${tono}" style="width:${w}%"></span></span><span class="val ${tono}">${miles(millares)} · ${entero(pctN)}</span></div>`;
+  return `<div class="barra-g" data-maq="${escapar(extra || "")}"><span class="nom">${escapar(nombre)}</span><span class="pista"><span class="relleno ${tono}" style="width:${w}%"></span></span><span class="val"><span class="c-mil">${miles(millares)}</span> · <span class="${tono}">${entero(pctN)}</span></span></div>`;
 }
 function operadores() {
   const filas = [];
@@ -218,35 +231,35 @@ function operadores() {
 }
 function tablaDias(m) {
   const resumen = [
-    ["Millares", miles(m.total)],
-    ["Cumplimiento", `<span class="${claseCump(m.pct)}">${entero(m.pct)}</span>`],
-    ["Kilos", m.captura ? miles(m.captura.kilos) : "—"],
-    ["Desperdicio", m.captura ? miles(m.captura.desp) + " kg" : "—"],
-    ["Tiempo muerto", m.captura ? miles(m.captura.tm) + " h" : "—"]
-  ].map(([e, n]) => `<div><span>${e}</span><strong>${n}</strong></div>`).join("");
+    ["mil", "Millares", miles(m.total)],
+    ["", "Cumplimiento", `<span class="${claseCump(m.pct)}">${entero(m.pct)}</span>`],
+    ["kg", "Kilos", m.captura ? miles(m.captura.kilos) : "—"],
+    ["desp", "Desperdicio", m.captura ? miles(m.captura.desp) + " kg" : "—"],
+    ["tm", "Tiempo muerto", m.captura ? miles(m.captura.tm) + " h" : "—"]
+  ].map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
   const turnos = m.turnos.map((t, it) => {
     const marca = !t.total
       ? `<p class="marca vacio">Sin producción</p>`
-      : `<p class="marca ${claseCump(t.pct)}">${miles(t.total)} <small>millares · ${entero(t.pct)}</small></p>`;
+      : `<p class="marca ${claseCump(t.pct)}"><span class="c-mil">${miles(t.total)}</span> <small>millares · ${entero(t.pct)}</small></p>`;
     return `<div class="turno"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}</div>`;
   }).join("");
   let kilos = 0, desp = 0, tm = 0, hay = false;
   const filas = ETIQUETAS.map((eti, i) => {
-    const celdas = m.turnos.map(t => `<td class="num">${t.dias[i] ? miles(t.dias[i]) : "—"}</td>`).join("");
+    const celdas = m.turnos.map(t => `<td class="num c-mil">${t.dias[i] ? miles(t.dias[i]) : "—"}</td>`).join("");
     const suma = m.turnos.reduce((s, t) => s + (t.dias[i] || 0), 0);
     const hubo = m.turnos.some(t => t.dias[i]);
     const dia = m.captura && m.captura.dias[i];
     if (dia) { kilos += dia[0]; desp += dia[1]; tm += dia[2]; hay = true; }
     const extra = dia
-      ? `<td class="num">${miles(dia[0])}</td><td class="num">${miles(dia[1])}</td><td class="num">${miles(dia[2])}</td>`
-      : `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
-    return `<tr><td>${eti}</td>${celdas}<td class="num">${hubo ? miles(suma) : "—"}</td>${extra}</tr>`;
+      ? `<td class="num c-kg">${miles(dia[0])}</td><td class="num c-desp">${miles(dia[1])}</td><td class="num c-tm">${miles(dia[2])}</td>`
+      : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
+    return `<tr><td>${eti}</td>${celdas}<td class="num c-tot">${hubo ? miles(suma) : "—"}</td>${extra}</tr>`;
   }).join("");
-  const pies = m.turnos.map(t => `<td class="num">${miles(t.total)}</td>`).join("");
+  const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
   const pieCap = hay
-    ? `<td class="num">${miles(kilos)}</td><td class="num">${miles(desp)}</td><td class="num">${miles(tm)}</td>`
-    : `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
-  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num">Turno 1</th><th class="num">Turno 2</th><th class="num">Turno 3</th><th class="num">Total</th><th class="num">Kilos</th><th class="num">Desperdicio</th><th class="num">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Semana</td>${pies}<td class="num">${miles(m.total)}</td>${pieCap}</tr></tfoot></table>`;
+    ? `<td class="num c-kg">${miles(kilos)}</td><td class="num c-desp">${miles(desp)}</td><td class="num c-tm">${miles(tm)}</td>`
+    : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
+  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-tot">Total</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Semana</td>${pies}<td class="num c-tot">${miles(m.total)}</td>${pieCap}</tr></tfoot></table>`;
 }
 function pintar() {
   const kilos = lista.reduce((s, m) => s + (m.captura ? m.captura.kilos : 0), 0);
@@ -256,18 +269,18 @@ function pintar() {
   const verdes = ops.filter(o => o.pct !== null && o.pct >= 0.95).length;
   const rojos = ops.filter(o => o.pct !== null && o.pct < 0.95).length;
   const tarjetas = [
-    ["Millares de la semana", miles(lista.reduce((s, m) => s + m.total, 0))],
-    ["Kilos", miles(kilos)],
-    ["Desperdicio, kg", miles(desp)],
-    ["Tiempo muerto, h", miles(tm)],
-    ["Máquinas", String(lista.length)],
-    ["En verde, desde 95%", String(verdes)],
-    ["En rojo, abajo de 95%", String(rojos)]
+    ["mil", "Millares de la semana", miles(lista.reduce((s, m) => s + m.total, 0))],
+    ["kg", "Kilos", miles(kilos)],
+    ["desp", "Desperdicio, kg", miles(desp)],
+    ["tm", "Tiempo muerto, h", miles(tm)],
+    ["", "Máquinas", String(lista.length)],
+    ["", "En verde, desde 95%", String(verdes)],
+    ["", "En rojo, abajo de 95%", String(rojos)]
   ];
-  document.getElementById("kpis").innerHTML = tarjetas.map(([e, n]) => `<div><span>${e}</span><strong>${n}</strong></div>`).join("");
+  document.getElementById("kpis").innerHTML = tarjetas.map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
   document.getElementById("figurasMaquina").innerHTML = lista.map(m => {
     const tono = claseCump(m.pct);
-    return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="dt">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${lineaCap(m.captura)}</span></button>`;
+    return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="dt c-mil">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${lineaCap(m.captura)}</span></button>`;
   }).join("");
   const maxM = Math.max(0, ...lista.map(m => m.total || 0));
   const maqOrd = [...lista].sort((a, b) => grupoColor(a.pct) - grupoColor(b.pct) || (b.total || 0) - (a.total || 0));
@@ -275,8 +288,8 @@ function pintar() {
   const opOrd = [...ops].sort((a, b) => grupoColor(a.pct) - grupoColor(b.pct) || (b.total || 0) - (a.total || 0));
   const maxO = Math.max(0, ...ops.map(o => o.total || 0));
   document.getElementById("barrasOperadores").innerHTML = unirGrupos(opOrd, o => o.pct, o => barra(`${o.nombre} · ${o.maquina}`, o.total, maxO, o.pct, o.maquina));
-  document.getElementById("tablaOperadores").innerHTML = `<table><thead><tr><th>Operador</th><th>Máquina</th><th class="num">Millares</th><th class="num">%</th><th class="num">Kilos</th><th class="num">Desperdicio</th><th class="num">T. muerto</th></tr></thead><tbody>${
-    ops.map(o => `<tr><td>${escapar(o.nombre)}</td><td>${escapar(o.maquina)}</td><td class="num">${miles(o.total)}</td><td class="num ${claseCump(o.pct)}">${entero(o.pct)}</td><td class="num">${o.cap ? miles(o.cap.kilos) : "—"}</td><td class="num">${o.cap ? miles(o.cap.desp) : "—"}</td><td class="num">${o.cap ? miles(o.cap.tm) : "—"}</td></tr>`).join("")
+  document.getElementById("tablaOperadores").innerHTML = `<table><thead><tr><th>Operador</th><th>Máquina</th><th class="num c-mil">Millares</th><th class="num">%</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${
+    ops.map(o => `<tr><td>${escapar(o.nombre)}</td><td>${escapar(o.maquina)}</td><td class="num c-mil">${miles(o.total)}</td><td class="num ${claseCump(o.pct)}">${entero(o.pct)}</td><td class="num c-kg">${o.cap ? miles(o.cap.kilos) : "—"}</td><td class="num c-desp">${o.cap ? miles(o.cap.desp) : "—"}</td><td class="num c-tm">${o.cap ? miles(o.cap.tm) : "—"}</td></tr>`).join("")
   }</tbody></table>`;
   const actual = lista.find(m => m.nombre === elegida);
   document.getElementById("tablaMaquinas").innerHTML = actual ? tablaDias(actual) : "";
