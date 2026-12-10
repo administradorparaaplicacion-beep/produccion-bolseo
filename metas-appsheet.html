@@ -203,7 +203,8 @@ function nombrePersona(s) {
   if (!t || /\bS\/OP\b/i.test(t)) return "Sin operador";
   const m = t.match(/(\d{2,4})\s+([A-Za-zÁÉÍÓÚÑáéíóúñ][A-Za-zÁÉÍÓÚÑáéíóúñ\s.'-]+)$/);
   if (!m || m[2].trim().length < 3) return "Sin operador";
-  return m[2].trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, sep, letra) => sep + letra.toUpperCase());
+  const persona = m[2].trim().toLowerCase().replace(/(^|\s)(\p{L})/gu, (_, sep, letra) => sep + letra.toUpperCase());
+  return `${m[1]} ${persona}`;
 }
 function capOp(maquina, nombre) {
   const c = maquina.captura;
