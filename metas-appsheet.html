@@ -28,13 +28,13 @@
   section { margin:0 0 14px; padding:14px; }
   section h2 { margin:0 0 6px; font-size:18px; }
   .oculto { display:none; }
-  .figuras { display:grid; grid-template-columns:repeat(auto-fill, minmax(148px, 1fr)); gap:8px; margin:12px 0 0; }
-  button.fig { display:flex; flex-direction:column; align-items:stretch; width:100%; padding:0 0 8px; border:2px solid #5c6b7a; border-radius:10px; background:#fff; color:var(--ink); text-align:center; overflow:hidden; }
-  button.fig .placa { display:block; background:#fff; padding:6px 8px 0; }
-  button.fig .placa img { width:100%; height:auto; display:block; }
-  button.fig .nm { font-weight:750; font-size:13px; padding:4px 4px 0; }
-  button.fig .pct { font-weight:750; font-size:22px; line-height:1.05; font-variant-numeric:tabular-nums; }
-  button.fig .dt, button.fig .extra { font-size:11px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  .figuras { display:grid; grid-template-columns:repeat(auto-fill, 96px); gap:6px; justify-content:start; margin:12px 0 0; }
+  button.fig { display:flex; flex-direction:column; align-items:stretch; width:100%; padding:0 0 6px; border:2px solid #5c6b7a; border-radius:8px; background:#fff; color:var(--ink); text-align:center; overflow:hidden; }
+  button.fig .placa { display:block; background:#fff; padding:4px 6px 0; }
+  button.fig .placa img { width:100%; height:46px; object-fit:contain; display:block; }
+  button.fig .nm { font-weight:750; font-size:12px; padding:2px 4px 0; }
+  button.fig .pct { font-weight:750; font-size:16px; line-height:1.05; font-variant-numeric:tabular-nums; }
+  button.fig .dt, button.fig .extra { font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; }
   button.fig .extra { padding:1px 6px 0; }
   button.fig.verde { border-color:#0f6b4c; }
   button.fig.rojo { border-color:#9d1c1c; }
