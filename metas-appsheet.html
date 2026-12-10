@@ -500,15 +500,18 @@ function armarSemana(iso) {
   return base.map(m => {
     const turnos = [0, 1, 2].map(it => {
       const diasProd = prod[m.nombre][it];
-      const ratios = [];
+      const metas = [];
+      let suma = 0, diasCon = 0;
       diasProd.forEach((p, i) => {
         const meta = m.metas[i][it];
-        if (p > 0 && meta) ratios.push(p / meta);
+        if (meta) metas.push(meta);
+        if (p > 0 && meta) { suma += p; diasCon += 1; }
       });
+      const metaProm = metas.length ? metas.reduce((s, n) => s + n, 0) / metas.length : 0;
       let mejor = m.operadores[it], max = 0;
       quien[m.nombre][it].forEach((pz, op) => { if (pz > max) { max = pz; mejor = op; } });
       const total = diasProd.reduce((s, n) => s + n, 0);
-      return { nombre: mejor, dias: diasProd.map(n => n > 0 ? red(n) : null), pct: ratios.length ? ratios.reduce((s, n) => s + n, 0) / ratios.length : null, total: red(total) };
+      return { nombre: mejor, dias: diasProd.map(n => n > 0 ? red(n) : null), pct: metaProm && diasCon ? (suma / diasCon) / metaProm : null, total: red(total) };
     });
     const pcts = turnos.map(t => t.pct).filter(n => n !== null);
     const c = cap[m.nombre];
