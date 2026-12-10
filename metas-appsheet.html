@@ -317,19 +317,45 @@ function mostrar(nombre) {
   document.getElementById("btnMaquina").classList.toggle("activa", vista === "maquina");
   document.getElementById("btnGraficas").classList.toggle("activa", vista === "graficas");
   document.getElementById("btnOperador").classList.toggle("activa", vista === "operador");
+  const guardada = origen === "hoja"
+    ? `Actualizado con la captura de hoy, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`
+    : origen
+      ? `Captura guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Sigue aquí aunque se apague la computadora o el celular.`
+      : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
   document.getElementById("estado").textContent = vista === "maquina"
-    ? (enVivo
-      ? `Actualizado con la captura de hoy, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.\nAprieta la foto de una máquina para ver sus días y sus operadores.`
-      : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.\nAprieta la foto de una máquina para ver sus días y sus operadores.`)
+    ? `${guardada}\nAprieta la foto de una máquina para ver sus días y sus operadores.`
     : vista === "graficas"
       ? "Las gráficas juntan primero los verdes, desde 95%, y después los rojos."
       : "Detalle de cada operador: millares, kilos, desperdicio y tiempo muerto.";
   pintar();
 }
 const HOJA = "https://docs.google.com/spreadsheets/d/1lt9KyIA2dLe1UWGZwvZT-tG4MF9w9iWGn45io8saew4/export?format=csv&gid=2535843";
+const CLAVE_CAPTURA = "bolseo-captura-v1";
 let capturaTexto = "";
 let enVivo = false;
+let origen = "";
 let actualizando = false;
+let yaActualizo = false;
+function guardarLocal(texto) {
+  try { localStorage.setItem(CLAVE_CAPTURA, texto); } catch (e) {}
+}
+function leerLocal() {
+  try { return localStorage.getItem(CLAVE_CAPTURA) || ""; } catch (e) { return ""; }
+}
+function soltarBoton() {
+  actualizando = false;
+  const btn = document.getElementById("btnActualizar");
+  if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
+}
+function usarCaptura(texto, deDonde) {
+  capturaTexto = texto;
+  origen = deDonde;
+  enVivo = true;
+  yaActualizo = true;
+  guardarLocal(texto);
+  soltarBoton();
+  cargar(lunes);
+}
 function pedirCaptura() {
   if (actualizando) return;
   actualizando = true;
@@ -340,15 +366,26 @@ function pedirCaptura() {
     if (!r.ok) throw new Error("captura");
     return r.text();
   }).then(texto => {
-    capturaTexto = texto;
-    enVivo = true;
-    actualizando = false;
-    if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
-    cargar(lunes);
+    if (!texto || texto.length < 100) throw new Error("captura");
+    usarCaptura(texto, "hoja");
   }).catch(() => {
-    actualizando = false;
-    if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
-    document.getElementById("estado").textContent = `No se pudo leer la captura de hoy. Se muestra la última guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
+    fetch("captura.csv?t=" + Date.now(), { cache: "no-store" }).then(r => {
+      if (!r.ok) throw new Error("respaldo");
+      return r.text();
+    }).then(texto => {
+      if (!texto || !texto.includes("FECHA")) throw new Error("respaldo");
+      usarCaptura(texto, "respaldo");
+    }).catch(() => {
+      yaActualizo = true;
+      soltarBoton();
+      if (capturaTexto) {
+        origen = "guardada";
+        enVivo = true;
+        mostrar(vista);
+      } else {
+        document.getElementById("estado").textContent = `No se pudo leer la captura de hoy. Se muestra la última guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
+      }
+    });
   });
 }
 function hoyIso() {
@@ -507,9 +544,8 @@ function cargar(iso) {
   } else {
     if (elegida && !lista.some(m => m.nombre === elegida)) elegida = "";
     mostrar(vista);
-    if (capturaTexto) return;
   }
-  if (capturaTexto) return;
+  if (yaActualizo || actualizando) return;
   pedirCaptura();
 }
 document.getElementById("btnMaquina").onclick = () => mostrar("maquina");
@@ -518,9 +554,11 @@ document.getElementById("btnOperador").onclick = () => mostrar("operador");
 document.getElementById("semana").onchange = e => cargar(e.target.value);
 document.getElementById("btnActualizar").onclick = () => {
   if (actualizando) return;
-  capturaTexto = "";
+  yaActualizo = false;
   pedirCaptura();
 };
+capturaTexto = leerLocal();
+if (capturaTexto) origen = "guardada";
 cargar(hoyIso());
 </script>
 </body>
