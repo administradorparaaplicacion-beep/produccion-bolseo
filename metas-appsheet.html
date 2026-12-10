@@ -498,6 +498,7 @@ function armarSemana(iso) {
   }
   const red = n => Math.round(n * 10) / 10;
   return base.map(m => {
+    let piezasMaq = 0, metaMaq = 0;
     const turnos = [0, 1, 2].map(it => {
       const diasProd = prod[m.nombre][it];
       const metas = [];
@@ -508,18 +509,19 @@ function armarSemana(iso) {
         if (p > 0 && meta) { suma += p; diasCon += 1; }
       });
       const metaProm = metas.length ? metas.reduce((s, n) => s + n, 0) / metas.length : 0;
+      const metaUsada = metaProm * diasCon;
+      if (metaUsada) { piezasMaq += suma; metaMaq += metaUsada; }
       let mejor = m.operadores[it], max = 0;
       quien[m.nombre][it].forEach((pz, op) => { if (pz > max) { max = pz; mejor = op; } });
       const total = diasProd.reduce((s, n) => s + n, 0);
-      return { nombre: mejor, dias: diasProd.map(n => n > 0 ? red(n) : null), pct: metaProm && diasCon ? (suma / diasCon) / metaProm : null, total: red(total) };
+      return { nombre: mejor, dias: diasProd.map(n => n > 0 ? red(n) : null), pct: metaUsada ? suma / metaUsada : null, total: red(total) };
     });
-    const pcts = turnos.map(t => t.pct).filter(n => n !== null);
     const c = cap[m.nombre];
     return {
       nombre: m.nombre,
       turnos,
       total: red(turnos.reduce((s, t) => s + t.total, 0)),
-      pct: pcts.length ? pcts.reduce((s, n) => s + n, 0) / pcts.length : null,
+      pct: metaMaq ? piezasMaq / metaMaq : null,
       captura: c ? { kilos: red(c.kilos), desp: red(c.desp), tm: red(c.tm), dias: c.dias.map(d => d.map(red)), ops: Object.fromEntries(Object.entries(c.ops).map(([k, v]) => [k, v.map(red)])) } : null
     };
   });
