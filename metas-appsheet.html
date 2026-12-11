@@ -97,8 +97,13 @@
   table.dias tfoot td { font-weight:750; background:#f4f7f8; border-bottom:0; }
   table.dias tfoot td:first-child { white-space:normal; line-height:1.25; }
   table.dias tfoot tr.fila-meta td { background:#eef3f6; color:var(--muted); }
-  table.dias tfoot tr.fila-maq td { background:#fff; }
-  table.dias tfoot tr.fila-maq td.num { font-size:18px; }
+  .pct-maq { margin:14px auto 0; width:max-content; min-width:190px; text-align:center; border:2px solid #5c6b7a; border-radius:10px; padding:12px 28px; background:#fff; }
+  .pct-maq span { display:block; color:var(--muted); font-size:12px; font-weight:650; text-transform:uppercase; letter-spacing:.04em; }
+  .pct-maq strong { display:block; margin-top:2px; font-size:34px; font-variant-numeric:tabular-nums; line-height:1.1; }
+  .pct-maq.verde { border-color:#0f6b4c; }
+  .pct-maq.verde strong { color:#0f6b4c; }
+  .pct-maq.rojo { border-color:#9d1c1c; }
+  .pct-maq.rojo strong { color:#9d1c1c; }
   table.dias tfoot .verde { color:#0f6b4c; }
   table.dias tfoot .rojo { color:#9d1c1c; }
   .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
@@ -302,7 +307,7 @@ function tablaDias(m) {
   const pieMetaVacio = `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
   const pctPie = m.turnos.map(t => `<td class="num ${claseCump(t.pct)}">${entero(t.pct)}</td>`).join("");
   const tonoMaq = claseCump(m.pct);
-  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr><tr class="fila-maq"><td>Porcentaje por máquina</td><td class="num ${tonoMaq}" colspan="3">${entero(m.pct)}</td>${pieMetaVacio}</tr></tfoot></table>`;
+  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><div class="pct-maq ${tonoMaq}"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></div>`;
 }
 function pintar() {
   const kilos = lista.reduce((s, m) => s + (m.captura ? m.captura.kilos : 0), 0);
