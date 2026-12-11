@@ -90,7 +90,9 @@
   table.dias { table-layout:fixed; }
   table.dias th, table.dias td { white-space:nowrap; padding:11px 8px; }
   table.dias th:first-child, table.dias td:first-child { width:14%; }
+  table.dias td.num { vertical-align:top; }
   table.dias tfoot td { font-weight:750; background:#f4f7f8; border-bottom:0; }
+  .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
   @media (max-width:800px) {
     .kpis, .resumen { grid-template-columns:1fr 1fr; }
     .turnos, .barra-g, .vista-op .barra-g { grid-template-columns:1fr; }
@@ -115,7 +117,7 @@
   <div class="kpis" id="kpis"></div>
   <section id="figurasSeccion">
     <h2>Máquinas</h2>
-    <p class="nota">Cada foto es una máquina. Verde desde 95% y rojo por debajo. Al apretarla aparecen sus días, sus kilos, el desperdicio y el tiempo muerto.</p>
+    <p class="nota">Cada foto es una máquina. Verde desde 95% y rojo por debajo. Al apretarla aparecen sus días, sus kilos, el desperdicio y el tiempo muerto. Debajo de las piezas de cada día va la meta de ese turno.</p>
     <div class="figuras" id="figurasMaquina"></div>
   </section>
   <section id="vistaMaquina" class="prod">
@@ -231,6 +233,15 @@ function operadores() {
   }));
   return filas;
 }
+function metasMaquina(nombre) {
+  const base = plantillaDe(lunes) || [];
+  const m = base.find(x => x.nombre === nombre);
+  return m && m.metas ? m.metas : null;
+}
+function celdaDia(piezas, meta, clase) {
+  const linea = meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : "";
+  return `<td class="num ${clase}">${piezas ? miles(piezas) : "—"}${linea}</td>`;
+}
 function tablaDias(m) {
   const resumen = [
     ["mil", "Millares", miles(m.total)],
@@ -246,16 +257,19 @@ function tablaDias(m) {
     return `<div class="turno"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}</div>`;
   }).join("");
   let kilos = 0, desp = 0, tm = 0, hay = false;
+  const metas = metasMaquina(m.nombre);
   const filas = ETIQUETAS.map((eti, i) => {
-    const celdas = m.turnos.map(t => `<td class="num c-mil">${t.dias[i] ? miles(t.dias[i]) : "—"}</td>`).join("");
+    const delDia = metas && metas[i] ? metas[i] : [null, null, null];
+    const celdas = m.turnos.map((t, it) => celdaDia(t.dias[i], delDia[it], "c-mil")).join("");
     const suma = m.turnos.reduce((s, t) => s + (t.dias[i] || 0), 0);
     const hubo = m.turnos.some(t => t.dias[i]);
+    const metaDia = delDia.reduce((s, n) => s + (Number(n) || 0), 0);
     const dia = m.captura && m.captura.dias[i];
     if (dia) { kilos += dia[0]; desp += dia[1]; tm += dia[2]; hay = true; }
     const extra = dia
       ? `<td class="num c-kg">${miles(dia[0])}</td><td class="num c-desp">${miles(dia[1])}</td><td class="num c-tm">${miles(dia[2])}</td>`
       : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
-    return `<tr><td>${eti}</td>${celdas}<td class="num c-tot">${hubo ? miles(suma) : "—"}</td>${extra}</tr>`;
+    return `<tr><td>${eti}</td>${celdas}${celdaDia(hubo ? suma : 0, metaDia, "c-tot")}${extra}</tr>`;
   }).join("");
   const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
   const pieCap = hay
