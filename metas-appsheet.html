@@ -97,7 +97,8 @@
   table.dias tfoot td { font-weight:750; background:#f4f7f8; border-bottom:0; }
   table.dias tfoot td:first-child { white-space:normal; line-height:1.25; }
   table.dias tfoot tr.fila-meta td { background:#eef3f6; color:var(--muted); }
-  table.dias tfoot tr.fila-pct td { background:#fff; }
+  table.dias tfoot tr.fila-maq td { background:#fff; }
+  table.dias tfoot tr.fila-maq td.num { font-size:18px; }
   table.dias tfoot .verde { color:#0f6b4c; }
   table.dias tfoot .rojo { color:#9d1c1c; }
   .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
@@ -126,7 +127,7 @@
   <div class="kpis" id="kpis"></div>
   <section id="figurasSeccion">
     <h2>Máquinas</h2>
-    <p class="nota">Cada foto es una máquina. Verde desde 95% y rojo por debajo. Al apretarla aparecen sus días, sus kilos, el desperdicio y el tiempo muerto. Debajo de las piezas va la meta. El porcentaje de la máquina es las piezas del día entre la meta de ese día, verde desde 95%.</p>
+    <p class="nota">Cada foto es una máquina. Verde desde 95% y rojo por debajo. Al apretarla aparecen sus días, sus kilos, el desperdicio y el tiempo muerto. Debajo de las piezas va la meta. Abajo de los totales está el porcentaje por máquina, el promedio de los tres turnos.</p>
     <div class="figuras" id="figurasMaquina"></div>
   </section>
   <section id="vistaMaquina" class="prod">
@@ -264,12 +265,6 @@ function celdaDia(piezas, meta, clase) {
   const linea = meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : "";
   return `<td class="num ${clase}">${piezas ? miles(piezas) : "—"}${linea}</td>`;
 }
-function celdaMaquinaDia(piezas, meta) {
-  const linea = meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : "";
-  const pct = piezas && meta ? piezas / meta : null;
-  const marca = pct === null ? "" : `<span class="pct-dia ${claseCump(pct)}">${entero(pct)}</span>`;
-  return `<td class="num c-tot">${piezas ? miles(piezas) : "—"}${linea}${marca}</td>`;
-}
 function tablaDias(m) {
   const resumen = [
     ["mil", "Millares por máquina", miles(m.total)],
@@ -291,26 +286,23 @@ function tablaDias(m) {
   const filas = ETIQUETAS.map((eti, i) => {
     const delDia = metas && metas[i] ? metas[i] : [null, null, null];
     const celdas = m.turnos.map((t, it) => celdaDia(t.dias[i], delDia[it], "c-mil")).join("");
-    const suma = m.turnos.reduce((s, t) => s + (t.dias[i] || 0), 0);
-    const hubo = m.turnos.some(t => t.dias[i]);
-    const metaDia = delDia.reduce((s, n) => s + (Number(n) || 0), 0);
     const dia = m.captura && m.captura.dias[i];
     if (dia) { kilos += dia[0]; desp += dia[1]; tm += dia[2]; hay = true; }
     const extra = dia
       ? `<td class="num c-kg">${miles(dia[0])}</td><td class="num c-desp">${miles(dia[1])}</td><td class="num c-tm">${miles(dia[2])}</td>`
       : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
-    return `<tr><td>${eti}</td>${celdas}${celdaMaquinaDia(hubo ? suma : 0, metaDia)}${extra}</tr>`;
+    return `<tr><td>${eti}</td>${celdas}${extra}</tr>`;
   }).join("");
   const metasTurno = m.turnos.map((t, it) => metaUsadaTurno(m.nombre, t.dias, it));
   const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
   const metasPie = metasTurno.map(meta => `<td class="num">${meta ? miles(meta) : "—"}</td>`).join("");
-  const metaSemana = metasTurno.reduce((s, n) => s + n, 0);
   const pieCap = hay
     ? `<td class="num c-kg">${miles(kilos)}</td><td class="num c-desp">${miles(desp)}</td><td class="num c-tm">${miles(tm)}</td>`
     : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
   const pieMetaVacio = `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
   const pctPie = m.turnos.map(t => `<td class="num ${claseCump(t.pct)}">${entero(t.pct)}</td>`).join("");
-  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-tot">Máquina</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}<td class="num c-tot">${miles(m.total)}</td>${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}<td class="num">${metaSemana ? miles(metaSemana) : "—"}</td>${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}<td class="num ${claseCump(m.pct)}">${entero(m.pct)}</td>${pieMetaVacio}</tr></tfoot></table>`;
+  const tonoMaq = claseCump(m.pct);
+  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr><tr class="fila-maq"><td>Porcentaje por máquina</td><td class="num ${tonoMaq}" colspan="3">${entero(m.pct)}</td>${pieMetaVacio}</tr></tfoot></table>`;
 }
 function pintar() {
   const kilos = lista.reduce((s, m) => s + (m.captura ? m.captura.kilos : 0), 0);
