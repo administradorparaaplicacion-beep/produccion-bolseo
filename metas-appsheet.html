@@ -67,6 +67,10 @@
   .kpis .kpi-kg, .resumen .kpi-kg { background:#fff8e1; border-color:#b8860b; }
   .kpis .kpi-desp, .resumen .kpi-desp { background:#fbe9e7; border-color:#d84315; }
   .kpis .kpi-tm, .resumen .kpi-tm { background:#f3e5f5; border-color:#6a1b9a; }
+  .kpis .kpi-pct.verde { background:#e8f6ef; border-color:#0f6b4c; }
+  .kpis .kpi-pct.rojo { background:#fdecea; border-color:#9d1c1c; }
+  .kpis strong.verde { color:#0f6b4c; }
+  .kpis strong.rojo { color:#9d1c1c; }
   th.c-mil, th.c-tot, th.c-kg, th.c-desp, th.c-tm { font-weight:750; }
   button.fig .dt.c-mil { color:#1565c0; }
   button.fig .extra .c-kg, button.fig .extra .c-desp, button.fig .extra .c-tm { font-weight:700; }
@@ -314,14 +318,18 @@ function pintar() {
   const desp = lista.reduce((s, m) => s + (m.captura ? m.captura.desp : 0), 0);
   const tm = lista.reduce((s, m) => s + (m.captura ? m.captura.tm : 0), 0);
   const ops = operadores();
+  const conMaq = lista.filter(m => m.pct !== null && Number.isFinite(m.pct));
+  const pctTotal = conMaq.length ? conMaq.reduce((s, m) => s + Math.round(m.pct * 100), 0) / conMaq.length / 100 : null;
+  const tonoTotal = claseCump(pctTotal);
   const tarjetas = [
     ["mil", "Millares de la semana", miles(lista.reduce((s, m) => s + m.total, 0))],
     ["kg", "Kilos", miles(kilos)],
     ["desp", "Desperdicio, kg", miles(desp)],
     ["tm", "Tiempo muerto, h", miles(tm)],
-    ["", "Máquinas", String(lista.length)]
+    ["", "Máquinas", String(lista.length)],
+    ["pct " + tonoTotal, "Porcentaje total", entero(pctTotal)]
   ];
-  document.getElementById("kpis").innerHTML = tarjetas.map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
+  document.getElementById("kpis").innerHTML = tarjetas.map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c.startsWith("pct") ? tonoTotal : (c ? "c-" + c : "")}">${n}</strong></div>`).join("");
   document.getElementById("figurasMaquina").innerHTML = lista.map(m => {
     const tono = claseCump(m.pct);
     return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="dt c-mil">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${lineaCap(m.captura)}</span></button>`;
