@@ -92,9 +92,11 @@
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   table.dias { table-layout:fixed; }
   table.dias th, table.dias td { white-space:nowrap; padding:11px 8px; }
-  table.dias th:first-child, table.dias td:first-child { width:14%; }
+  table.dias th:first-child, table.dias td:first-child { width:22%; min-width:156px; }
   table.dias td.num { vertical-align:top; }
   table.dias tfoot td { font-weight:750; background:#f4f7f8; border-bottom:0; }
+  table.dias tfoot td:first-child { white-space:normal; line-height:1.25; }
+  table.dias tfoot tr.fila-meta td { background:#eef3f6; color:var(--muted); }
   .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
   .pct-dia { display:block; margin-top:2px; font-size:13px; font-weight:750; }
   @media (max-width:800px) {
@@ -296,14 +298,15 @@ function tablaDias(m) {
       : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
     return `<tr><td>${eti}</td>${celdas}${celdaMaquinaDia(hubo ? suma : 0, metaDia)}${extra}</tr>`;
   }).join("");
-  const pies = m.turnos.map((t, it) => {
-    const meta = metaUsadaTurno(m.nombre, t.dias, it);
-    return `<td class="num c-mil">${miles(t.total)}${meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : ""}</td>`;
-  }).join("");
+  const metasTurno = m.turnos.map((t, it) => metaUsadaTurno(m.nombre, t.dias, it));
+  const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
+  const metasPie = metasTurno.map(meta => `<td class="num">${meta ? miles(meta) : "—"}</td>`).join("");
+  const metaSemana = metasTurno.reduce((s, n) => s + n, 0);
   const pieCap = hay
     ? `<td class="num c-kg">${miles(kilos)}</td><td class="num c-desp">${miles(desp)}</td><td class="num c-tm">${miles(tm)}</td>`
     : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
-  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-tot">Máquina</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Semana</td>${pies}<td class="num c-tot">${miles(m.total)}</td>${pieCap}</tr></tfoot></table>`;
+  const pieMetaVacio = `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
+  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-tot">Máquina</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}<td class="num c-tot">${miles(m.total)}</td>${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}<td class="num">${metaSemana ? miles(metaSemana) : "—"}</td>${pieMetaVacio}</tr></tfoot></table>`;
 }
 function pintar() {
   const kilos = lista.reduce((s, m) => s + (m.captura ? m.captura.kilos : 0), 0);
