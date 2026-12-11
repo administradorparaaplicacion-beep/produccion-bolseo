@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <title>Producción de bolseo</title>
 <style>
   :root { color-scheme: light; --ink:#1c2430; --muted:#5c6b7a; --line:#d5dde6; --bg:#f4f7f8; --card:#fff; --accent:#0f6b4c; }
@@ -558,9 +559,11 @@ document.getElementById("btnGraficas").onclick = () => mostrar("graficas");
 document.getElementById("btnOperador").onclick = () => mostrar("operador");
 document.getElementById("semana").onchange = e => cargar(e.target.value);
 document.getElementById("btnActualizar").onclick = () => {
-  if (actualizando) return;
-  yaActualizo = false;
-  pedirCaptura();
+  const btn = document.getElementById("btnActualizar");
+  if (btn) { btn.disabled = true; btn.textContent = "Actualizando..."; }
+  const liga = new URL(location.href);
+  liga.searchParams.set("v", String(Date.now()));
+  location.replace(liga.href);
 };
 capturaTexto = leerLocal();
 if (capturaTexto) origen = "guardada";
