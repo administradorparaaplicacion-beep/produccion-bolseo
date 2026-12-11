@@ -314,16 +314,12 @@ function pintar() {
   const desp = lista.reduce((s, m) => s + (m.captura ? m.captura.desp : 0), 0);
   const tm = lista.reduce((s, m) => s + (m.captura ? m.captura.tm : 0), 0);
   const ops = operadores();
-  const verdes = ops.filter(o => o.pct !== null && o.pct >= 0.95).length;
-  const rojos = ops.filter(o => o.pct !== null && o.pct < 0.95).length;
   const tarjetas = [
     ["mil", "Millares de la semana", miles(lista.reduce((s, m) => s + m.total, 0))],
     ["kg", "Kilos", miles(kilos)],
     ["desp", "Desperdicio, kg", miles(desp)],
     ["tm", "Tiempo muerto, h", miles(tm)],
-    ["", "Máquinas", String(lista.length)],
-    ["", "En verde, desde 95%", String(verdes)],
-    ["", "En rojo, abajo de 95%", String(rojos)]
+    ["", "Máquinas", String(lista.length)]
   ];
   document.getElementById("kpis").innerHTML = tarjetas.map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
   document.getElementById("figurasMaquina").innerHTML = lista.map(m => {
