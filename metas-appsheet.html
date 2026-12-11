@@ -570,7 +570,7 @@ function armarSemana(iso) {
       nombre: m.nombre,
       turnos,
       total: red(turnos.reduce((s, t) => s + t.total, 0)),
-      pct: conPct.length ? conPct.reduce((s, t) => s + t.pct, 0) / conPct.length : null,
+      pct: conPct.length ? conPct.reduce((s, t) => s + Math.round(t.pct * 100), 0) / conPct.length / 100 : null,
       captura: c ? { kilos: red(c.kilos), desp: red(c.desp), tm: red(c.tm), dias: c.dias.map(d => d.map(red)), ops: Object.fromEntries(Object.entries(c.ops).map(([k, v]) => [k, v.map(red)])) } : null
     };
   });
