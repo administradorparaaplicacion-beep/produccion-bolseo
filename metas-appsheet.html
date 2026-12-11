@@ -85,6 +85,7 @@
   .turno .marca { margin:0; font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
   .turno .marca small { font-size:13px; font-weight:650; }
   .turno .marca.vacio { color:var(--muted); font-size:16px; font-weight:650; }
+  .turno .meta-turno { margin:4px 0 0; font-size:14px; font-weight:650; color:var(--muted); }
   table { width:100%; border-collapse:collapse; background:#fff; }
   th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; }
   th { font-size:12px; color:var(--muted); font-weight:600; }
@@ -241,6 +242,19 @@ function metasMaquina(nombre) {
   const m = base.find(x => x.nombre === nombre);
   return m && m.metas ? m.metas : null;
 }
+function metaUsadaTurno(nombre, dias, it) {
+  const metas = metasMaquina(nombre);
+  if (!metas) return 0;
+  const nums = [];
+  let diasCon = 0;
+  dias.forEach((p, i) => {
+    const meta = metas[i] ? Number(metas[i][it]) || 0 : 0;
+    if (meta) nums.push(meta);
+    if (p > 0 && meta) diasCon += 1;
+  });
+  if (!nums.length || !diasCon) return 0;
+  return nums.reduce((s, n) => s + n, 0) / nums.length * diasCon;
+}
 function celdaDia(piezas, meta, clase) {
   const linea = meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : "";
   return `<td class="num ${clase}">${piezas ? miles(piezas) : "—"}${linea}</td>`;
@@ -260,10 +274,12 @@ function tablaDias(m) {
     ["tm", "Tiempo muerto", m.captura ? miles(m.captura.tm) + " h" : "—"]
   ].map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
   const turnos = m.turnos.map((t, it) => {
+    const meta = metaUsadaTurno(m.nombre, t.dias, it);
+    const lineaMeta = meta ? `<p class="meta-turno">Meta ${miles(meta)}</p>` : "";
     const marca = !t.total
       ? `<p class="marca vacio">Sin producción</p>`
       : `<p class="marca ${claseCump(t.pct)}"><span class="c-mil">${miles(t.total)}</span> <small>millares · ${entero(t.pct)}</small></p>`;
-    return `<div class="turno"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}</div>`;
+    return `<div class="turno"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}${lineaMeta}</div>`;
   }).join("");
   let kilos = 0, desp = 0, tm = 0, hay = false;
   const metas = metasMaquina(m.nombre);
@@ -280,7 +296,10 @@ function tablaDias(m) {
       : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
     return `<tr><td>${eti}</td>${celdas}${celdaMaquinaDia(hubo ? suma : 0, metaDia)}${extra}</tr>`;
   }).join("");
-  const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
+  const pies = m.turnos.map((t, it) => {
+    const meta = metaUsadaTurno(m.nombre, t.dias, it);
+    return `<td class="num c-mil">${miles(t.total)}${meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : ""}</td>`;
+  }).join("");
   const pieCap = hay
     ? `<td class="num c-kg">${miles(kilos)}</td><td class="num c-desp">${miles(desp)}</td><td class="num c-tm">${miles(tm)}</td>`
     : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
