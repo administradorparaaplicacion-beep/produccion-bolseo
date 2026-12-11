@@ -75,6 +75,8 @@
   .resumen { display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin:0 0 12px; }
   .resumen div { background:#f4f7f8; border-radius:10px; padding:10px 12px; }
   .resumen span { display:block; color:var(--muted); font-size:11px; text-transform:uppercase; letter-spacing:.04em; }
+  .resumen strong .verde { color:#0f6b4c; }
+  .resumen strong .rojo { color:#9d1c1c; }
   .resumen strong { font-size:20px; font-variant-numeric:tabular-nums; }
   .turnos { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:0 0 14px; }
   .turno { border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
@@ -251,8 +253,8 @@ function celdaMaquinaDia(piezas, meta) {
 }
 function tablaDias(m) {
   const resumen = [
-    ["mil", "Millares", miles(m.total)],
-    ["", "Cumplimiento", `<span class="${claseCump(m.pct)}">${entero(m.pct)}</span>`],
+    ["mil", "Millares por máquina", miles(m.total)],
+    ["", "Porcentaje por máquina", `<span class="${claseCump(m.pct)}">${entero(m.pct)}</span>`],
     ["kg", "Kilos", m.captura ? miles(m.captura.kilos) : "—"],
     ["desp", "Desperdicio", m.captura ? miles(m.captura.desp) + " kg" : "—"],
     ["tm", "Tiempo muerto", m.captura ? miles(m.captura.tm) + " h" : "—"]
