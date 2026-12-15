@@ -119,11 +119,28 @@
   .barra-g:hover { background:#eef3f6; }
   .relleno { width:0; animation:crecer .75s cubic-bezier(.2,.7,.2,1) forwards; }
   .entra { animation:entrar .35s ease; }
-  .turno, .resumen div, .pct-maq { animation:entrar .4s ease both; }
-  .turno:nth-child(2), .resumen div:nth-child(2) { animation-delay:.06s; }
-  .turno:nth-child(3), .resumen div:nth-child(3) { animation-delay:.12s; }
-  .resumen div:nth-child(4) { animation-delay:.18s; }
-  .resumen div:nth-child(5) { animation-delay:.24s; }
+  .turno, .resumen button, .pct-maq { animation:entrar .4s ease both; }
+  .turno:nth-child(2), .resumen button:nth-child(2) { animation-delay:.06s; }
+  .turno:nth-child(3), .resumen button:nth-child(3) { animation-delay:.12s; }
+  .resumen button:nth-child(4) { animation-delay:.18s; }
+  .resumen button:nth-child(5) { animation-delay:.24s; }
+  .resumen button, button.turno, button.pct-maq { font:inherit; color:inherit; cursor:pointer; text-align:left; }
+  .resumen button { border-radius:10px; padding:10px 12px; background:#f4f7f8; }
+  button.turno { width:100%; background:#fff; }
+  button.pct-maq { display:block; text-align:center; }
+  .resumen button.foco, button.turno.foco, button.pct-maq.foco { box-shadow:inset 0 0 0 2px #1c2430; }
+  table.dias th.picable, table.dias tbody tr[data-dia] { cursor:pointer; }
+  table.dias tbody tr[data-dia]:hover td { background:#f7faf8; }
+  table.dias tbody tr.foco td { background:#e8f6ef; }
+  table.dias.foco-col th, table.dias.foco-col td { opacity:.32; transition:opacity .2s ease, background .2s ease; }
+  table.dias.foco-col .prende { opacity:1; background:#f4faf7; }
+  table.dias.foco-pct tbody td, table.dias.foco-pct thead th, table.dias.foco-pct tfoot tr:not(.fila-pct) td { opacity:.32; }
+  table.dias.foco-pct tfoot tr.fila-pct td { opacity:1; background:#e8f6ef; }
+  .detalle-dia td { background:#f8fbfa; cursor:default; }
+  .dia-panel { padding:4px 2px 8px; }
+  .mini-turno { display:grid; grid-template-columns:78px 1fr minmax(140px, 220px); gap:8px; align-items:center; margin:5px 0; }
+  .mini-turno.foco { font-weight:750; }
+  .dia-extra { margin:6px 0 0; }
   #tablaOperadores tbody tr { cursor:pointer; transition:background .15s ease; }
   #tablaOperadores tbody tr:hover { background:#f4f7f8; }
   @keyframes aparecer { from { opacity:0; } to { opacity:1; } }
@@ -131,7 +148,7 @@
   @keyframes crecer { to { width:var(--w, 0%); } }
   @media (max-width:800px) {
     .resumen { grid-template-columns:1fr 1fr; }
-    .turnos, .barra-g, .vista-op .barra-g { grid-template-columns:1fr; }
+    .turnos, .barra-g, .vista-op .barra-g, .mini-turno { grid-template-columns:1fr; }
     table { display:block; overflow-x:auto; }
   }
   @media (prefers-reduced-motion: reduce) {
@@ -195,6 +212,9 @@ let elegida = "";
 let lista = [];
 let filtro = "todas";
 let atrasoBarra = 0;
+let focoDato = "";
+let focoTurno = -1;
+let focoDia = -1;
 
 function lunesDe(iso) {
   const [y, m, d] = iso.split("-").map(Number);
@@ -332,21 +352,37 @@ function celdaDia(piezas, meta, clase) {
   const linea = meta ? `<span class="meta-dia">meta ${miles(meta)}</span>` : "";
   return `<td class="num ${clase}">${piezas ? miles(piezas) : "—"}${linea}</td>`;
 }
+function panelDia(m, i) {
+  const metas = metasMaquina(m.nombre);
+  const delDia = metas && metas[i] ? metas[i] : [null, null, null];
+  const dia = m.captura && m.captura.dias[i];
+  const maxPieza = Math.max(1, ...m.turnos.map(t => Number(t.dias[i]) || 0), ...delDia.map(n => Number(n) || 0));
+  const barras = m.turnos.map((t, it) => {
+    const piezas = Number(t.dias[i]) || 0;
+    const meta = Number(delDia[it]) || 0;
+    const w = Math.min(100, piezas / maxPieza * 100);
+    const tono = meta && piezas ? claseCump(piezas / meta) : "sin";
+    return `<div class="mini-turno${it === focoTurno ? " foco" : ""}"><span>Turno ${it + 1}</span><span class="pista"><span class="relleno ${tono}" style="--w:${w}%"></span></span><span class="val"><span class="c-mil">${piezas ? miles(piezas) : "—"}</span>${meta ? ` · meta ${miles(meta)}` : ""}</span></div>`;
+  }).join("");
+  const extra = dia ? `<p class="dia-extra"><span class="c-kg">${miles(dia[0])} kg</span> · <span class="c-desp">desp. ${miles(dia[1])}</span> · <span class="c-tm">${miles(dia[2])} h</span></p>` : "";
+  return `<tr class="detalle-dia"><td colspan="7"><div class="dia-panel"><p class="nota">Así se reparte ${ETIQUETAS[i]}.</p>${barras}${extra}</div></td></tr>`;
+}
 function tablaDias(m) {
+  const claves = ["mil", "pct", "kg", "desp", "tm"];
   const resumen = [
     ["mil", "Millares por máquina", miles(m.total)],
     ["", "Porcentaje por máquina", `<span class="${claseCump(m.pct)}">${entero(m.pct)}</span>`],
     ["kg", "Kilos", m.captura ? miles(m.captura.kilos) : "—"],
     ["desp", "Desperdicio", m.captura ? miles(m.captura.desp) + " kg" : "—"],
     ["tm", "Tiempo muerto", m.captura ? miles(m.captura.tm) + " h" : "—"]
-  ].map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></div>`).join("");
+  ].map(([c, e, n], i) => `<button type="button" class="${c ? "kpi-" + c : ""}${claves[i] === focoDato ? " foco" : ""}" data-foco="${claves[i]}"><span>${e}</span><strong class="${c ? "c-" + c : ""}">${n}</strong></button>`).join("");
   const turnos = m.turnos.map((t, it) => {
     const meta = metaUsadaTurno(m.nombre, t.dias, it);
     const lineaMeta = meta ? `<p class="meta-turno">Meta ${miles(meta)}</p>` : "";
     const marca = !t.total
       ? `<p class="marca vacio">Sin producción</p>`
       : `<p class="marca ${claseCump(t.pct)}"><span class="c-mil">${miles(t.total)}</span> <small>millares · ${entero(t.pct)}</small></p>`;
-    return `<div class="turno"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}${lineaMeta}</div>`;
+    return `<button type="button" class="turno${it === focoTurno ? " foco" : ""}" data-turno="${it}"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}${lineaMeta}</button>`;
   }).join("");
   let kilos = 0, desp = 0, tm = 0, hay = false;
   const metas = metasMaquina(m.nombre);
@@ -358,7 +394,8 @@ function tablaDias(m) {
     const extra = dia
       ? `<td class="num c-kg">${miles(dia[0])}</td><td class="num c-desp">${miles(dia[1])}</td><td class="num c-tm">${miles(dia[2])}</td>`
       : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
-    return `<tr><td>${eti}</td>${celdas}${extra}</tr>`;
+    const abierta = i === focoDia ? panelDia(m, i) : "";
+    return `<tr data-dia="${i}" class="${i === focoDia ? "foco" : ""}"><td>${eti}</td>${celdas}${extra}</tr>${abierta}`;
   }).join("");
   const metasTurno = m.turnos.map((t, it) => metaUsadaTurno(m.nombre, t.dias, it));
   const pies = m.turnos.map(t => `<td class="num c-mil">${miles(t.total)}</td>`).join("");
@@ -369,7 +406,58 @@ function tablaDias(m) {
   const pieMetaVacio = `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
   const pctPie = m.turnos.map(t => `<td class="num ${claseCump(t.pct)}">${entero(t.pct)}</td>`).join("");
   const tonoMaq = claseCump(m.pct);
-  return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><div class="pct-maq ${tonoMaq}"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></div>`;
+  const marca = (n, clave) => focoTurno === n || (clave && focoDato === clave) ? " foco" : "";
+  return `<h3>${escapar(m.nombre)}</h3><p class="nota">Aprieta una tarjeta, un turno, un día o el porcentaje. Apriétalo otra vez para ver todo.</p><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>`;
+}
+function aplicarFoco() {
+  const tabla = document.querySelector("#tablaMaquinas table.dias");
+  if (!tabla) return;
+  if (focoDato === "pct") {
+    tabla.classList.add("foco-pct");
+    return;
+  }
+  const cols = [];
+  if (focoTurno >= 0) cols.push(focoTurno + 1);
+  if (focoDato === "mil") cols.push(1, 2, 3);
+  if (focoDato === "kg") cols.push(4);
+  if (focoDato === "desp") cols.push(5);
+  if (focoDato === "tm") cols.push(6);
+  const unico = [...new Set(cols)];
+  if (!unico.length) return;
+  tabla.classList.add("foco-col");
+  tabla.querySelectorAll("tr").forEach(tr => {
+    if (tr.classList.contains("detalle-dia")) return;
+    [...tr.children].forEach((td, i) => {
+      if (i === 0 || unico.includes(i)) td.classList.add("prende");
+    });
+  });
+}
+function activarDetalle() {
+  const caja = document.getElementById("tablaMaquinas");
+  if (!caja) return;
+  caja.querySelectorAll("[data-foco]").forEach(el => {
+    el.onclick = ev => {
+      ev.stopPropagation();
+      focoDato = focoDato === el.dataset.foco ? "" : el.dataset.foco;
+      pintar();
+    };
+  });
+  caja.querySelectorAll("[data-turno]").forEach(el => {
+    el.onclick = ev => {
+      ev.stopPropagation();
+      const n = Number(el.dataset.turno);
+      focoTurno = focoTurno === n ? -1 : n;
+      pintar();
+    };
+  });
+  caja.querySelectorAll("tbody tr[data-dia]").forEach(tr => {
+    tr.onclick = () => {
+      const n = Number(tr.dataset.dia);
+      focoDia = focoDia === n ? -1 : n;
+      pintar();
+    };
+  });
+  aplicarFoco();
 }
 function pintar() {
   actualizarFiltros();
@@ -402,8 +490,14 @@ function pintar() {
   document.querySelectorAll("#tablaOperadores tbody tr").forEach(tr => {
     tr.onclick = () => { if (tr.dataset.maq) elegir(tr.dataset.maq); };
   });
+  activarDetalle();
 }
 function elegir(nombre) {
+  if (nombre !== elegida) {
+    focoDato = "";
+    focoTurno = -1;
+    focoDia = -1;
+  }
   elegida = nombre;
   mostrar("maquina");
   const caja = document.getElementById("tablaMaquinas");
@@ -425,7 +519,7 @@ function mostrar(nombre) {
       ? `Captura guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Sigue aquí aunque se apague la computadora o el celular.`
       : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
   document.getElementById("estado").textContent = vista === "maquina"
-    ? `${guardada}\nAprieta la foto de una máquina para ver sus días y sus operadores.`
+    ? `${guardada}\nAprieta la foto de una máquina. Abajo puedes apretar una tarjeta, un turno, un día o el porcentaje.`
     : vista === "graficas"
       ? "Las gráficas juntan primero los verdes, desde 95%, y después los rojos."
       : "Detalle de cada operador: millares, kilos, desperdicio y tiempo muerto.";
