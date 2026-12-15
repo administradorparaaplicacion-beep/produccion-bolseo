@@ -9,7 +9,8 @@
   :root { color-scheme: light; --ink:#1c2430; --muted:#5c6b7a; --line:#d5dde6; --bg:#e7edf2; --card:#fff; --accent:#0f6b4c; }
   * { box-sizing: border-box; }
   body { margin:0; font:15px/1.4 "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
-  .ancho { max-width:1240px; margin:0 auto; padding:0 18px; }
+  .ancho { max-width:1600px; margin:0 auto; padding:0 18px; }
+  button, .chip, input, .semana { touch-action:manipulation; }
   .tablero { background:#1b2430; color:#fff; padding:18px 0 16px; }
   .cabeza { display:flex; justify-content:space-between; gap:16px; align-items:flex-end; flex-wrap:wrap; }
   h1 { font-size:26px; margin:0 0 4px; color:#fff; }
@@ -57,13 +58,31 @@
   section { margin:0 0 14px; padding:16px; background:var(--card); border:0; border-radius:16px; box-shadow:0 8px 22px rgba(28,36,48,.06); }
   section h2 { margin:0 0 6px; font-size:18px; }
   .oculto { display:none; }
-  .figuras { display:grid; grid-template-columns:repeat(auto-fill, minmax(128px, 1fr)); gap:10px; justify-content:start; margin:12px 0 0; }
-  button.fig { display:flex; flex-direction:column; align-items:stretch; width:100%; padding:8px 8px 10px; border:1px solid var(--line); border-top:4px solid #5c6b7a; border-radius:14px; background:#fff; color:var(--ink); text-align:center; overflow:hidden; box-shadow:0 4px 12px rgba(28,36,48,.05); }
+  .figuras { display:grid; grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); gap:16px; justify-content:start; margin:12px 0 0; }
+  button.fig { display:flex; flex-direction:column; align-items:stretch; width:100%; min-height:176px; padding:12px 12px 14px; border:1px solid var(--line); border-top:4px solid #5c6b7a; border-radius:16px; background:#fff; color:var(--ink); text-align:center; overflow:hidden; box-shadow:0 4px 12px rgba(28,36,48,.05); }
   button.fig .placa { display:block; background:#fff; padding:4px 6px 0; }
-  button.fig .placa img { width:100%; height:46px; object-fit:contain; display:block; }
-  button.fig .nm { font-weight:750; font-size:12px; padding:2px 4px 0; }
-  button.fig .pct { font-weight:750; font-size:16px; line-height:1.05; font-variant-numeric:tabular-nums; }
-  button.fig .dt, button.fig .extra { font-size:10px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  button.fig .placa img { width:100%; height:84px; object-fit:contain; display:block; }
+  button.fig .nm { font-weight:750; font-size:18px; padding:6px 4px 0; }
+  button.fig .pct { font-weight:750; font-size:28px; line-height:1.05; font-variant-numeric:tabular-nums; }
+  button.fig .dt, button.fig .extra { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
+  body.ficha #filtros, body.ficha #figurasSeccion { display:none !important; }
+  body:not(.ficha) #vistaMaquina { display:none !important; }
+  .ficha-top { display:flex; align-items:center; gap:16px; margin:0 0 12px; }
+  .volver { position:sticky; top:8px; z-index:4; min-height:56px; padding:12px 22px; border:0; border-radius:14px; background:#1b2430; color:#fff; font-size:18px; font-weight:750; }
+  .ficha-id { display:flex; align-items:center; gap:12px; }
+  .ficha-id img { width:72px; height:56px; object-fit:contain; }
+  .ficha-id h3 { margin:0; border:0; padding:0; }
+  .ordenes { display:grid; gap:14px; }
+  .dia-orden h4 { margin:4px 0 8px; font-size:18px; }
+  .orden { border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#f8fafb; margin:0 0 10px; }
+  .orden header { display:flex; justify-content:space-between; gap:12px; align-items:baseline; font-size:16px; }
+  .orden .cliente { margin:8px 0 0; font-size:18px; font-weight:750; }
+  .orden .desc, .orden .gente { margin:2px 0 0; color:var(--muted); }
+  .datos-orden { display:grid; grid-template-columns:repeat(auto-fill, minmax(148px, 1fr)); gap:8px; margin-top:10px; }
+  .datos-orden div { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px 10px; }
+  .datos-orden span { display:block; color:var(--muted); font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
+  .datos-orden strong { display:block; margin-top:3px; font-size:18px; font-variant-numeric:tabular-nums; }
+  .orden .obs { margin:10px 0 0; font-size:15px; }
   button.fig .extra { padding:1px 6px 0; }
   button.fig.verde { border-top-color:#0f6b4c; }
   button.fig.rojo { border-top-color:#9d1c1c; }
@@ -312,6 +331,15 @@ function entero(n) {
 function escapar(s) {
   return String(s ?? "").replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
 }
+function arreglar(s) {
+  const t = String(s || "");
+  if (!/[\u00C2\u00C3]/.test(t)) return t;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(t, c => c.charCodeAt(0) & 255));
+  } catch (e) {
+    return t;
+  }
+}
 function claseCump(n) {
   if (n === null || !Number.isFinite(n)) return "sin";
   return n >= 0.95 ? "verde" : "rojo";
@@ -452,7 +480,11 @@ function tablaDias(m) {
     const marca = !t.total
       ? `<p class="marca vacio">Sin producción</p>`
       : `<p class="marca"><span class="c-mil">${miles(t.total)}</span><span class="pill ${claseCump(t.pct)}">${entero(t.pct)}</span></p><p class="submarca">millares</p>`;
-    return `<button type="button" class="turno${it === focoTurno ? " foco" : ""}" data-turno="${it}"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}${lineaMeta}</button>`;
+    const cap = capOp(m, t.nombre);
+    const sup = supervisorTurno(m, it);
+    const extraCap = cap ? `<p class="meta-turno"><span class="c-kg">${miles(cap.kilos)} kg</span> · <span class="c-desp">${miles(cap.desp)} desp.</span> · <span class="c-tm">${miles(cap.tm)} h</span></p>` : "";
+    const lineaSup = sup ? `<p class="meta-turno">Supervisor ${escapar(sup)}</p>` : "";
+    return `<button type="button" class="turno${it === focoTurno ? " foco" : ""}" data-turno="${it}"><span class="quien">Turno ${it + 1}</span><p class="persona-nom">${escapar(nombrePersona(t.nombre))}</p>${marca}${lineaMeta}${extraCap}${lineaSup}</button>`;
   }).join("");
   let kilos = 0, desp = 0, tm = 0, hay = false;
   const metas = metasMaquina(m.nombre);
@@ -485,7 +517,32 @@ function tablaDias(m) {
   const maxDia = Math.max(1, ...porDia.map(d => d.total));
   const barrasDia = porDia.map(d => barraSimple(d.eti, d.total, maxDia, d.total ? "mil" : "sin", "")).join("");
   const tableroMaq = `<div class="widgets detalle-dash"><article class="widget dona-caja"><div class="dona ${tonoMaq}" style="--p:${arco}"><div><strong>${entero(m.pct)}</strong><span>máquina</span></div></div></article><article class="widget"><h3>Por turno</h3>${barrasTurno}</article><article class="widget"><h3>Por día</h3>${barrasDia}</article></div>`;
-  return `<h3>${escapar(m.nombre)}</h3>${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>`;
+  return `<div class="ficha-top"><button type="button" class="volver" id="btnVolver">Máquinas</button><div class="ficha-id"><img src="maquina-bolseo.png" alt=""><h3>${escapar(m.nombre)}</h3></div></div>${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>${fichaLineas(m)}`;
+}
+function muestra(n, suf) {
+  if (n == null || n === "") return "—";
+  return miles(n) + (suf || "");
+}
+function supervisorTurno(m, it) {
+  const lineas = (m.captura && m.captura.lineas) || [];
+  const mapa = new Map();
+  lineas.filter(l => l.turno === it && l.supervisor).forEach(l => {
+    mapa.set(l.supervisor, (mapa.get(l.supervisor) || 0) + (Number(l.piezas) || 0));
+  });
+  let mejor = "", max = -1;
+  mapa.forEach((pz, nom) => { if (pz > max) { max = pz; mejor = nom; } });
+  return mejor ? nombrePersona(mejor) : "";
+}
+function fichaLineas(m) {
+  const lineas = (m.captura && m.captura.lineas) || [];
+  if (!lineas.length) return "";
+  const dato = (eti, n, suf) => `<div><span>${eti}</span><strong>${muestra(n, suf)}</strong></div>`;
+  const bloques = ETIQUETAS.map((eti, i) => {
+    const delDia = lineas.filter(l => l.dia === i);
+    const cards = delDia.map(l => `<article class="orden"><header><strong>Turno ${l.turno + 1}</strong><span>${escapar(l.orden || "")}</span></header><p class="cliente">${escapar(l.cliente || "Sin cliente")}</p><p class="desc">${escapar(l.descripcion || "")}</p><p class="gente">${escapar(nombrePersona(l.operador))}${l.supervisor ? ` · Supervisor ${escapar(nombrePersona(l.supervisor))}` : ""}</p><div class="datos-orden">${dato("Piezas", l.piezas)}${dato("Cajas", l.cajas)}${dato("Peso por caja", l.pesoCaja)}${dato("Peso total", l.peso, " kg")}${dato("Kilos de la orden", l.kgOrden, " kg")}${dato("Piezas de la orden", l.piezasOrden)}${dato("Producido de la orden", l.totalOrden)}${dato("Velocidad", l.velocidad)}${dato("Desp. ajuste", l.despAjuste, " kg")}${dato("Desp. impresión", l.despImp, " kg")}${dato("Desp. refinado", l.despRef, " kg")}${dato("Desp. laminación", l.despLam, " kg")}${dato("Desperdicio", l.desp, " kg")}${dato("T.M. espera", l.tmEspera, " h")}${dato("T.M. calidad", l.tmCalidad, " h")}${dato("T.M. ajuste", l.tmAjuste, " h")}${dato("Tiempo muerto", l.tm, " h")}<div><span>Cód. mantenimiento</span><strong>${escapar(l.codigo || "—")}</strong></div></div>${l.obs ? `<p class="obs">${escapar(l.obs)}</p>` : ""}</article>`).join("");
+    return `<section class="dia-orden"><h4>${escapar(eti)}</h4>${cards || `<p class="vacio-filtro">Sin captura</p>`}</section>`;
+  }).join("");
+  return `<h3 class="sub">Captura completa</h3><div class="ordenes">${bloques}</div>`;
 }
 function aplicarFoco() {
   const tabla = document.querySelector("#tablaMaquinas table.dias");
@@ -540,10 +597,7 @@ function activarDetalle() {
 function pintar() {
   actualizarFiltros();
   atrasoBarra = 0;
-  if (!elegida) {
-    const mejor = [...lista].sort((a, b) => (b.total || 0) - (a.total || 0))[0];
-    if (mejor) elegida = mejor.nombre;
-  }
+  document.body.classList.toggle("ficha", vista === "maquina" && !!elegida);
   const ops = operadores().filter(pasaOperador);
   const visibles = lista.filter(pasaMaquina);
   const vacio = `<p class="vacio-filtro">Nada con ese filtro.</p>`;
@@ -563,6 +617,8 @@ function pintar() {
   }</tbody></table>` : vacio;
   const actual = lista.find(m => m.nombre === elegida);
   document.getElementById("tablaMaquinas").innerHTML = actual ? tablaDias(actual) : "";
+  const volver = document.getElementById("btnVolver");
+  if (volver) volver.onclick = ev => { ev.stopPropagation(); volverMaquinas(); };
   document.querySelectorAll("#figurasMaquina button").forEach(b => {
     b.onclick = () => elegir(b.dataset.maq);
   });
@@ -582,8 +638,15 @@ function elegir(nombre) {
   }
   elegida = nombre;
   mostrar("maquina");
-  const caja = document.getElementById("tablaMaquinas");
-  if (caja) caja.scrollIntoView({ behavior: "smooth", block: "start" });
+  window.scrollTo(0, 0);
+}
+function volverMaquinas() {
+  elegida = "";
+  focoDato = "";
+  focoTurno = -1;
+  focoDia = -1;
+  mostrar("maquina");
+  window.scrollTo(0, 0);
 }
 function mostrar(nombre) {
   vista = nombre;
@@ -748,8 +811,39 @@ function armarSemana(iso) {
     piezas: idx(s => s === "CANTIDAD PIEZAS"),
     kilos: idx(s => s.startsWith("PESO TOTAL")),
     desp: idx(s => s.includes("DESPERDICIO") && s.includes("TOTAL") && s.includes("KILO")),
-    tm: idx(s => s.includes("TOTAL") && s.includes("TIEMPO MUERTO"))
+    tm: idx(s => s.includes("TOTAL") && s.includes("TIEMPO MUERTO")),
+    orden: idx(s => s === "ORDEN"),
+    cliente: idx(s => s === "CLIENTE"),
+    descripcion: idx(s => s === "DESCRIPCION"),
+    kgOrden: idx(s => s === "KILOGRAMOS DE ORDEN"),
+    piezasOrden: idx(s => s === "PIEZAS DE LA ORDEN"),
+    supervisor: idx(s => s === "SUPERVISOR"),
+    totalOrden: idx(s => s === "TOTAL DE PIEZAS PRODUCIDAS DE LA ORDEN"),
+    cajas: idx(s => s === "CAJAS"),
+    pesoCaja: idx(s => s === "PESO X CAJA"),
+    despAjuste: idx(s => s.includes("DESPERDICIO") && s.includes("AJUSTE")),
+    despImp: idx(s => s.includes("DESPERDICIO") && s.includes("IMPRESION")),
+    despRef: idx(s => s.includes("DESPERDICIO") && s.includes("REFINADO")),
+    despLam: idx(s => s.includes("DESPERDICIO") && s.includes("LAMINACION")),
+    obs: idx(s => s.startsWith("OBSERVACIONES")),
+    velocidad: idx(s => s === "VELOCIDAD"),
+    tmEspera: idx(s => s.includes("TIEMPO MUERTO") && s.includes("ESPERA")),
+    tmCalidad: idx(s => s.includes("TIEMPO MUERTO") && s.includes("CALIDAD")),
+    tmAjuste: idx(s => s.includes("TIEMPO MUERTO") && s.includes("AJUSTE")),
+    codigo: idx(s => s.includes("CODIGO") && s.includes("MANTENIMIENTO"))
   };
+  const celda = (f, i) => i >= 0 ? f[i] : "";
+  const numONull = (f, i) => {
+    const t = String(celda(f, i) || "").trim();
+    if (!t) return null;
+    return numeroCelda(t);
+  };
+  const horas = (f, i) => {
+    const n = numONull(f, i);
+    if (n == null) return null;
+    return n > 16 ? n / 60 : n;
+  };
+  const texto = (f, i) => arreglar(String(celda(f, i) || "").replace(/\s+/g, " ").trim());
   const prod = {}, quien = {}, cap = {};
   base.forEach(m => {
     prod[m.nombre] = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
@@ -770,9 +864,9 @@ function armarSemana(iso) {
     const muerto = numeroCelda(f[col.tm]);
     const tm = muerto > 16 ? muerto / 60 : muerto;
     prod[nombre][it][ix] += piezas;
-    const op = String(f[col.operador] || "").replace(/\s+/g, " ").trim();
+    const op = arreglar(String(f[col.operador] || "").replace(/\s+/g, " ").trim());
     if (op) quien[nombre][it].set(op, (quien[nombre][it].get(op) || 0) + piezas);
-    const b = cap[nombre] || (cap[nombre] = { kilos: 0, desp: 0, tm: 0, dias: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], ops: {} });
+    const b = cap[nombre] || (cap[nombre] = { kilos: 0, desp: 0, tm: 0, dias: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], ops: {}, lineas: [] });
     b.kilos += kilos; b.desp += desp; b.tm += tm;
     b.dias[ix][0] += kilos; b.dias[ix][1] += desp; b.dias[ix][2] += tm;
     const num = (op.match(/^(\d+)/) || [])[1];
@@ -780,6 +874,14 @@ function armarSemana(iso) {
       const o = b.ops[num] || (b.ops[num] = [0, 0, 0]);
       o[0] += kilos; o[1] += desp; o[2] += tm;
     }
+    b.lineas.push({
+      dia: ix, turno: it, orden: texto(f, col.orden), cliente: texto(f, col.cliente), descripcion: texto(f, col.descripcion),
+      operador: op, supervisor: texto(f, col.supervisor), codigo: texto(f, col.codigo), obs: texto(f, col.obs),
+      kgOrden: numONull(f, col.kgOrden), piezasOrden: numONull(f, col.piezasOrden), piezas, totalOrden: numONull(f, col.totalOrden),
+      cajas: numONull(f, col.cajas), pesoCaja: numONull(f, col.pesoCaja), peso: kilos,
+      despAjuste: numONull(f, col.despAjuste), despImp: numONull(f, col.despImp), despRef: numONull(f, col.despRef), despLam: numONull(f, col.despLam), desp,
+      velocidad: numONull(f, col.velocidad), tmEspera: horas(f, col.tmEspera), tmCalidad: horas(f, col.tmCalidad), tmAjuste: horas(f, col.tmAjuste), tm
+    });
   }
   const red = n => Math.round(n * 10) / 10;
   return base.map(m => {
@@ -806,7 +908,11 @@ function armarSemana(iso) {
       turnos,
       total: red(turnos.reduce((s, t) => s + t.total, 0)),
       pct: conPct.length ? conPct.reduce((s, t) => s + Math.round(t.pct * 100), 0) / conPct.length / 100 : null,
-      captura: c ? { kilos: red(c.kilos), desp: red(c.desp), tm: red(c.tm), dias: c.dias.map(d => d.map(red)), ops: Object.fromEntries(Object.entries(c.ops).map(([k, v]) => [k, v.map(red)])) } : null
+      captura: c ? { kilos: red(c.kilos), desp: red(c.desp), tm: red(c.tm), dias: c.dias.map(d => d.map(red)), ops: Object.fromEntries(Object.entries(c.ops).map(([k, v]) => [k, v.map(red)])), lineas: (c.lineas || []).map(l => {
+        const o = { ...l };
+        ["kgOrden", "piezasOrden", "piezas", "totalOrden", "cajas", "pesoCaja", "peso", "despAjuste", "despImp", "despRef", "despLam", "desp", "velocidad", "tmEspera", "tmCalidad", "tmAjuste", "tm"].forEach(k => { if (o[k] != null) o[k] = red(o[k]); });
+        return o;
+      }) } : null
     };
   });
 }
