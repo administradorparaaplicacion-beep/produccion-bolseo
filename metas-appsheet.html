@@ -23,12 +23,7 @@
   .semana { display:inline-flex; align-items:center; gap:8px; font-weight:650; }
   .semana input { border:0; font:inherit; background:transparent; }
   .estado { margin:0 0 8px; color:var(--muted); white-space:pre-line; }
-  .kpis { display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:10px; margin:8px 0 14px; }
-  .kpis div, section { background:var(--card); border:1px solid var(--line); border-radius:10px; }
-  .kpis div { padding:10px 12px; }
-  .kpis span { display:block; color:var(--muted); font-size:11px; letter-spacing:.04em; text-transform:uppercase; }
-  .kpis strong { font-size:22px; font-variant-numeric:tabular-nums; }
-  section { margin:0 0 14px; padding:14px; }
+  section { margin:0 0 14px; padding:14px; background:var(--card); border:1px solid var(--line); border-radius:10px; }
   section h2 { margin:0 0 6px; font-size:18px; }
   .oculto { display:none; }
   .figuras { display:grid; grid-template-columns:repeat(auto-fill, 96px); gap:6px; justify-content:start; margin:12px 0 0; }
@@ -62,15 +57,11 @@
   .c-kg { color:#b8860b; }
   .c-desp { color:#d84315; }
   .c-tm { color:#6a1b9a; }
-  .kpis .kpi-mil, .resumen .kpi-mil { background:#e3f2fd; border-color:#1565c0; }
-  .kpis .kpi-tot, .resumen .kpi-tot { background:#e8eaf6; border-color:#283593; }
-  .kpis .kpi-kg, .resumen .kpi-kg { background:#fff8e1; border-color:#b8860b; }
-  .kpis .kpi-desp, .resumen .kpi-desp { background:#fbe9e7; border-color:#d84315; }
-  .kpis .kpi-tm, .resumen .kpi-tm { background:#f3e5f5; border-color:#6a1b9a; }
-  .kpis .kpi-pct.verde { background:#e8f6ef; border-color:#0f6b4c; }
-  .kpis .kpi-pct.rojo { background:#fdecea; border-color:#9d1c1c; }
-  .kpis strong.verde { color:#0f6b4c; }
-  .kpis strong.rojo { color:#9d1c1c; }
+  .resumen .kpi-mil { background:#e3f2fd; border-color:#1565c0; }
+  .resumen .kpi-tot { background:#e8eaf6; border-color:#283593; }
+  .resumen .kpi-kg { background:#fff8e1; border-color:#b8860b; }
+  .resumen .kpi-desp { background:#fbe9e7; border-color:#d84315; }
+  .resumen .kpi-tm { background:#f3e5f5; border-color:#6a1b9a; }
   th.c-mil, th.c-tot, th.c-kg, th.c-desp, th.c-tm { font-weight:750; }
   button.fig .dt.c-mil { color:#1565c0; }
   button.fig .extra .c-kg, button.fig .extra .c-desp, button.fig .extra .c-tm { font-weight:700; }
@@ -113,7 +104,7 @@
   .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
   .pct-dia { display:block; margin-top:2px; font-size:13px; font-weight:750; }
   @media (max-width:800px) {
-    .kpis, .resumen { grid-template-columns:1fr 1fr; }
+    .resumen { grid-template-columns:1fr 1fr; }
     .turnos, .barra-g, .vista-op .barra-g { grid-template-columns:1fr; }
     table { display:block; overflow-x:auto; }
   }
@@ -133,7 +124,6 @@
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
   <p class="estado" id="estado"></p>
-  <div class="kpis" id="kpis"></div>
   <section id="figurasSeccion">
     <h2>Máquinas</h2>
     <p class="nota">Cada foto es una máquina. Verde desde 95% y rojo por debajo. Al apretarla aparecen sus días, sus kilos, el desperdicio y el tiempo muerto. Debajo de las piezas va la meta. Abajo de los totales está el porcentaje por máquina, el promedio de los tres turnos.</p>
@@ -314,22 +304,7 @@ function tablaDias(m) {
   return `<h3>${escapar(m.nombre)}</h3><div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil">Turno 1</th><th class="num c-mil">Turno 2</th><th class="num c-mil">Turno 3</th><th class="num c-kg">Kilos</th><th class="num c-desp">Desperdicio</th><th class="num c-tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><div class="pct-maq ${tonoMaq}"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></div>`;
 }
 function pintar() {
-  const kilos = lista.reduce((s, m) => s + (m.captura ? m.captura.kilos : 0), 0);
-  const desp = lista.reduce((s, m) => s + (m.captura ? m.captura.desp : 0), 0);
-  const tm = lista.reduce((s, m) => s + (m.captura ? m.captura.tm : 0), 0);
   const ops = operadores();
-  const conMaq = lista.filter(m => m.pct !== null && Number.isFinite(m.pct));
-  const pctTotal = conMaq.length ? conMaq.reduce((s, m) => s + Math.round(m.pct * 100), 0) / conMaq.length / 100 : null;
-  const tonoTotal = claseCump(pctTotal);
-  const tarjetas = [
-    ["mil", "Millares de la semana", miles(lista.reduce((s, m) => s + m.total, 0))],
-    ["kg", "Kilos", miles(kilos)],
-    ["desp", "Desperdicio, kg", miles(desp)],
-    ["tm", "Tiempo muerto, h", miles(tm)],
-    ["", "Máquinas", String(lista.length)],
-    ["pct " + tonoTotal, "Porcentaje total", entero(pctTotal)]
-  ];
-  document.getElementById("kpis").innerHTML = tarjetas.map(([c, e, n]) => `<div class="${c ? "kpi-" + c : ""}"><span>${e}</span><strong class="${c.startsWith("pct") ? tonoTotal : (c ? "c-" + c : "")}">${n}</strong></div>`).join("");
   document.getElementById("figurasMaquina").innerHTML = lista.map(m => {
     const tono = claseCump(m.pct);
     return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="dt c-mil">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${lineaCap(m.captura)}</span></button>`;
@@ -593,7 +568,6 @@ function cargar(iso) {
   lista = hayCaptura ? viva : (SEMANAS[lunes] || []);
   if (!lista.length) {
     document.getElementById("estado").textContent = capturaTexto ? "Esa semana todavía no tiene captura." : "Actualizando la captura de hoy...";
-    document.getElementById("kpis").innerHTML = "";
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
   } else {
