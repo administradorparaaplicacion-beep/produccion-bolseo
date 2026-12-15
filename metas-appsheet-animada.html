@@ -336,11 +336,13 @@
   .pct-maq strong { font-size:28px; }
   .ficha-id h3, #tablaMaquinas .ficha-id h3 { font-size:18px; }
   .volver { min-height:34px; padding:6px 12px; font-size:13px; }
-  .lienzo { gap:4px; }
-  .lienzo .barra-g { min-height:34px; padding:4px 8px; grid-template-columns:minmax(88px, 120px) 1fr 88px; }
-  .lienzo .pista, .pista { height:8px; }
-  .lienzo .val b { font-size:13px; }
-  .lienzo .val em { font-size:11px; }
+  .lienzo { gap:2px; }
+  .grupo-barra { margin:8px 0 2px; font-size:11px; }
+  .lienzo .barra-g { min-height:0; padding:2px 8px; border-radius:6px; grid-template-columns:minmax(88px, 120px) 1fr 108px; }
+  .lienzo .barra-g .nom { font-size:12px; }
+  .lienzo .pista { height:6px; }
+  .lienzo .val b, .lienzo .val em { display:inline; font-size:12px; }
+  .lienzo .val em { margin-left:6px; }
   table.dias th, table.dias td { padding:6px 8px; }
   .pieza { font-size:13px; }
   .datos-orden { grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:6px; }
