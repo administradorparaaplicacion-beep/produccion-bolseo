@@ -311,6 +311,14 @@
   .barra-erp { padding:8px 14px; }
   .barra-erp h1 { font-size:16px; }
   .barra-erp .barra button, .barra-erp .semana, .chip, #busca { min-height:32px; padding:4px 10px; }
+  .pct-general { display:flex; align-items:center; gap:8px; min-height:32px; padding:2px 12px; border:1px solid #c5d0da; border-radius:8px; background:#fff; }
+  .pct-general span { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; }
+  .pct-general strong { font-size:18px; font-variant-numeric:tabular-nums; line-height:1; }
+  .pct-general.verde { border-color:#0f6b4c; }
+  .pct-general.verde strong { color:#0f6b4c; }
+  .pct-general.rojo { border-color:#9d1c1c; }
+  .pct-general.rojo strong { color:#9d1c1c; }
+  .pct-general.sin strong { color:#5c6b7a; }
   main.trabajo { padding:10px 12px 28px; }
   section { padding:10px; margin:0 0 8px; }
   .figuras { grid-template-columns:repeat(auto-fill, minmax(176px, 1fr)); gap:6px; }
@@ -370,6 +378,7 @@
     <h1 id="titulo">Producción de bolseo</h1>
   </div>
   <div class="barra">
+    <div class="pct-general sin" id="pctGeneral"><span>General</span><strong>—</strong></div>
     <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
@@ -465,6 +474,17 @@ function arreglar(s) {
 function claseCump(n) {
   if (n === null || !Number.isFinite(n)) return "sin";
   return n >= 0.95 ? "verde" : "rojo";
+}
+function pctGeneral(maquinas) {
+  const con = maquinas.filter(m => m.pct !== null && Number.isFinite(m.pct));
+  if (!con.length) return null;
+  return con.reduce((s, m) => s + Math.round(m.pct * 100), 0) / con.length / 100;
+}
+function pintarGeneral() {
+  const pg = pctGeneral(lista);
+  const caja = document.getElementById("pctGeneral");
+  caja.className = "pct-general " + claseCump(pg);
+  caja.querySelector("strong").textContent = entero(pg);
 }
 function grupoColor(n) {
   if (n === null || !Number.isFinite(n)) return 2;
@@ -718,6 +738,7 @@ function activarDetalle() {
   aplicarFoco();
 }
 function pintar() {
+  pintarGeneral();
   actualizarFiltros();
   atrasoBarra = 0;
   document.body.classList.toggle("ficha", vista === "maquina" && !!elegida);
@@ -1058,6 +1079,7 @@ function cargar(iso) {
     document.getElementById("estado").textContent = capturaTexto ? "Esa semana todavía no tiene captura." : "Actualizando la captura de hoy...";
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
+    pintarGeneral();
   } else {
     if (elegida && !lista.some(m => m.nombre === elegida)) elegida = "";
     mostrar(vista);
