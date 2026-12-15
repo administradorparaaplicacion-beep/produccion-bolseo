@@ -95,9 +95,23 @@
   .barra-g .nom { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .pista { display:block; height:16px; background:#e6edf1; border-radius:8px; overflow:hidden; }
   .relleno { display:block; height:100%; border-radius:7px; }
-  .relleno.verde { background:#0f6b4c; }
-  .relleno.rojo { background:#9d1c1c; }
-  .relleno.sin { background:#5c6b7a; }
+  .relleno.verde { background:linear-gradient(90deg,#0b7a52,#1aa36e); }
+  .relleno.rojo { background:linear-gradient(90deg,#9d1c1c,#e06a5c); }
+  .relleno.sin { background:linear-gradient(90deg,#6d7c8b,#a3b0bc); }
+  .graf-head { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; }
+  .leyenda { display:flex; align-items:center; gap:8px; margin:0; color:#5c6b7a; font-size:13px; font-weight:650; }
+  .leyenda .m { width:14px; height:14px; border-radius:4px; display:inline-block; margin-left:8px; }
+  .leyenda .m.verde { background:#0f6b4c; }
+  .leyenda .m.rojo { background:#9d1c1c; }
+  .lienzo { display:grid; gap:8px; }
+  .grupo-barra { margin:16px 0 4px; font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:#5c6b7a; }
+  .lienzo .barra-g { grid-template-columns:minmax(120px,180px) 1fr 132px; min-height:54px; margin:0; padding:8px 12px; background:#f7f9fb; border:1px solid #e1e8ee; border-radius:12px; }
+  .lienzo .barra-g .nom { font-weight:750; }
+  .lienzo .pista { height:14px; border-radius:999px; background:#e4ebf1; }
+  .lienzo .relleno { border-radius:999px; box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+  .lienzo .val { text-align:right; }
+  .lienzo .val b { display:block; font-size:16px; line-height:1.1; }
+  .lienzo .val em { font-style:normal; font-weight:750; font-size:13px; }
   .relleno.mil { background:#1565c0; }
   .relleno.kg { background:#b8860b; }
   .relleno.desp { background:#d84315; }
@@ -328,13 +342,12 @@
     <div class="figuras" id="figurasMaquina"></div>
   </section>
   <section id="vistaGraficas" class="prod oculto">
-    <h2>Producción de la semana</h2>
-    <p class="nota">Primero los verdes, desde 95%, y después los rojos.</p>
-    <div id="barrasMaquinas"></div>
+    <div class="graf-head"><h2>Producción de la semana</h2><p class="leyenda"><i class="m verde"></i>Desde 95%<i class="m rojo"></i>Por debajo</p></div>
+    <div id="barrasMaquinas" class="lienzo"></div>
   </section>
   <section id="graficaOperador" class="prod oculto">
-    <h2>Producción por operador</h2>
-    <div id="barrasOperadores"></div>
+    <div class="graf-head"><h2>Producción por operador</h2><p class="leyenda"><i class="m verde"></i>Desde 95%<i class="m rojo"></i>Por debajo</p></div>
+    <div id="barrasOperadores" class="lienzo"></div>
   </section>
   <section id="vistaOperador" class="prod oculto">
     <h2>Detalle por operador</h2>
@@ -410,9 +423,10 @@ function grupoColor(n) {
 }
 function unirGrupos(items, pctDe, htmlDe) {
   let previo = -1;
+  const titulos = ["En meta, desde 95%", "Debajo de la meta", "Sin producción"];
   return items.map(item => {
     const g = grupoColor(pctDe(item));
-    const corte = previo !== -1 && g !== previo ? `<div class="corte"></div>` : "";
+    const corte = g !== previo ? `<h3 class="grupo-barra">${titulos[g]}</h3>` : "";
     previo = g;
     return corte + htmlDe(item);
   }).join("");
@@ -452,7 +466,7 @@ function barra(nombre, millares, maximo, pctN, extra) {
   const w = maximo > 0 ? Math.max(base > 0 ? 1.2 : 0, base / maximo * 100) : 0;
   const delay = atrasoBarra;
   atrasoBarra += 22;
-  return `<div class="barra-g" data-maq="${escapar(extra || "")}"><span class="nom">${escapar(nombre)}</span><span class="pista"><span class="relleno ${tono}" style="--w:${w}%;animation-delay:${delay}ms"></span></span><span class="val"><span class="c-mil">${miles(millares)}</span> · <span class="${tono}">${entero(pctN)}</span></span></div>`;
+  return `<div class="barra-g" data-maq="${escapar(extra || "")}"><span class="nom">${escapar(nombre)}</span><span class="pista"><span class="relleno ${tono}" style="--w:${w}%;animation-delay:${delay}ms"></span></span><span class="val"><b class="c-mil">${miles(millares)}</b><em class="${tono}">${entero(pctN)}</em></span></div>`;
 }
 function textoBusca() {
   const caja = document.getElementById("busca");
