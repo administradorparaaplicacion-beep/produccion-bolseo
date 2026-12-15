@@ -76,20 +76,25 @@
   .turnos { display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin:0 0 14px; }
   .turno { border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
   .turno .quien { color:var(--muted); font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.04em; }
-  .turno .persona-nom { margin:4px 0 2px; font-size:16px; font-weight:650; }
+  .turno .persona-nom { margin:4px 0 8px; padding-bottom:8px; border-bottom:1px solid var(--line); font-size:16px; font-weight:650; }
   .turno .marca { margin:0; font-size:18px; font-weight:750; font-variant-numeric:tabular-nums; }
   .turno .marca small { font-size:13px; font-weight:650; }
   .turno .marca.vacio { color:var(--muted); font-size:16px; font-weight:650; }
-  .turno .meta-turno { margin:4px 0 0; font-size:14px; font-weight:650; color:var(--muted); }
-  table { width:100%; border-collapse:collapse; background:#fff; }
-  th, td { border-bottom:1px solid var(--line); padding:8px; text-align:left; }
+  .turno .meta-turno { margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line); font-size:14px; font-weight:650; color:var(--muted); }
+  table { width:100%; border-collapse:separate; border-spacing:0; background:#fff; border:1px solid #c5d0da; border-radius:10px; }
+  th, td { border-bottom:1px solid var(--line); border-right:1px solid var(--line); padding:8px; text-align:left; }
+  th:last-child, td:last-child { border-right:0; }
+  tr:last-child td { border-bottom:0; }
+  thead th { background:#eef3f6; border-bottom:2px solid #8ea0b0; }
   th { font-size:12px; color:var(--muted); font-weight:600; }
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   table.dias { table-layout:fixed; }
   table.dias th, table.dias td { white-space:nowrap; padding:11px 8px; }
-  table.dias th:first-child, table.dias td:first-child { width:22%; min-width:156px; }
+  table.dias th:first-child, table.dias td:first-child { width:22%; min-width:156px; border-right:2px solid #8ea0b0; }
+  table.dias th:nth-child(4), table.dias td:nth-child(4) { border-right:2px solid #8ea0b0; }
   table.dias td.num { vertical-align:top; }
-  table.dias tfoot td { font-weight:750; background:#f4f7f8; border-bottom:0; }
+  table.dias tfoot td { font-weight:750; background:#f4f7f8; }
+  table.dias tfoot tr:first-child td { border-top:2px solid #8ea0b0; }
   table.dias tfoot td:first-child { white-space:normal; line-height:1.25; }
   table.dias tfoot tr.fila-meta td { background:#eef3f6; color:var(--muted); }
   .pct-maq { margin:14px auto 0; width:max-content; min-width:190px; text-align:center; border:2px solid #5c6b7a; border-radius:10px; padding:12px 28px; background:#fff; }
@@ -101,7 +106,7 @@
   .pct-maq.rojo strong { color:#9d1c1c; }
   table.dias tfoot .verde { color:#0f6b4c; }
   table.dias tfoot .rojo { color:#9d1c1c; }
-  .meta-dia { display:block; margin-top:2px; font-size:11px; font-weight:650; color:var(--muted); }
+  .meta-dia { display:block; margin-top:4px; padding-top:3px; border-top:1px solid #e1e8ee; font-size:11px; font-weight:650; color:var(--muted); }
   .pct-dia { display:block; margin-top:2px; font-size:13px; font-weight:750; }
   .copia { margin-top:6px; }
   .filtros { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:0 0 12px; }
@@ -136,11 +141,11 @@
   table.dias.foco-col .prende { opacity:1; background:#f4faf7; }
   table.dias.foco-pct tbody td, table.dias.foco-pct thead th, table.dias.foco-pct tfoot tr:not(.fila-pct) td { opacity:.32; }
   table.dias.foco-pct tfoot tr.fila-pct td { opacity:1; background:#e8f6ef; }
-  .detalle-dia td { background:#f8fbfa; cursor:default; }
-  .dia-panel { padding:4px 2px 8px; }
-  .mini-turno { display:grid; grid-template-columns:78px 1fr minmax(140px, 220px); gap:8px; align-items:center; margin:5px 0; }
+  .detalle-dia td { background:#f8fbfa; cursor:default; border-right:0; }
+  .dia-panel { margin:2px 0; padding:8px 12px; background:#fff; border:1px solid var(--line); border-radius:8px; }
+  .mini-turno { display:grid; grid-template-columns:78px 1fr minmax(140px, 220px); gap:8px; align-items:center; margin:0; padding:7px 0; border-bottom:1px solid var(--line); }
   .mini-turno.foco { font-weight:750; }
-  .dia-extra { margin:6px 0 0; }
+  .dia-extra { margin:0; padding-top:8px; }
   #tablaOperadores tbody tr { cursor:pointer; transition:background .15s ease; }
   #tablaOperadores tbody tr:hover { background:#f4f7f8; }
   @keyframes aparecer { from { opacity:0; } to { opacity:1; } }
