@@ -405,7 +405,7 @@
   <section id="tableroErp">
     <h2>Indicadores</h2>
     <div class="tablero-erp">
-      <div class="kpi hoy" id="acumHoy"><span>Millares de hoy</span><strong>—</strong></div>
+      <div class="kpi hoy" id="acumHoy"><span>Acumulado del día</span><strong>—</strong></div>
       <div class="kpi acum" id="acumMillares"><span>Acumulado por semana</span><strong>—</strong></div>
       <div class="kpi mes" id="acumMes"><span>Acumulado por mes</span><strong>—</strong></div>
       <div class="kpi total" id="totalMes"><span>Total del mes</span><strong>—</strong></div>
@@ -555,20 +555,16 @@ function piezasEnDia(maquinas, indice) {
   return suma;
 }
 function pintarHoy() {
-  const iso = isoHoy();
+  const iso = diaIso || isoHoy();
   const partes = iso.split("-").map(Number);
   const fecha = new Date(partes[0], partes[1] - 1, partes[2]);
   const caja = document.getElementById("acumHoy");
-  caja.querySelector("span").textContent = `Millares de hoy, ${NOMBRE_DIA[fecha.getDay()]} ${partes[2]}`;
-  const lunesHoy = lunesDe(iso);
+  const nombre = NOMBRE_DIA[fecha.getDay()];
+  caja.querySelector("span").textContent = iso === isoHoy()
+    ? `Acumulado de hoy, ${nombre} ${partes[2]}`
+    : `Acumulado del día, ${nombre} ${partes[2]}`;
   const indice = (fecha.getDay() + 6) % 7;
-  let maquinas = null;
-  if (lunesHoy === lunes && listaSemana.length) maquinas = listaSemana;
-  else {
-    const viva = armarSemana(lunesHoy);
-    maquinas = viva && viva.some(m => m.total) ? viva : (SEMANAS[lunesHoy] || null);
-  }
-  caja.querySelector("strong").textContent = maquinas && indice < 6 ? miles(piezasEnDia(maquinas, indice)) : "—";
+  caja.querySelector("strong").textContent = listaSemana.length && indice < 6 ? miles(piezasEnDia(listaSemana, indice)) : "—";
 }
 function pintarTotalMes() {
   const caja = document.getElementById("totalMes");
