@@ -653,20 +653,47 @@ function barra(nombre, millares, maximo, pctN, extra) {
 }
 function textoBusca() {
   const caja = document.getElementById("busca");
-  return caja ? caja.value.trim().toLowerCase() : "";
+  return caja ? caja.value.trim() : "";
+}
+function plano(s) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 }
 function coincide(texto) {
-  const q = textoBusca();
-  return !q || String(texto || "").toLowerCase().includes(q);
+  const q = plano(textoBusca());
+  return !q || plano(texto).includes(q);
+}
+function textoMaquina(m) {
+  const partes = [m.nombre];
+  m.turnos.forEach(t => partes.push(t.nombre));
+  const base = (plantillaDe(lunes) || []).find(x => x.nombre === m.nombre);
+  if (base && base.operadores) partes.push(...base.operadores);
+  const c = m.captura;
+  if (c) {
+    partes.push(...Object.keys(c.ops || {}));
+    (c.lineas || []).forEach(l => partes.push(l.operador, l.supervisor));
+  }
+  return partes.join(" ");
 }
 function pasaMaquina(m) {
   if (filtro !== "todas" && claseCump(m.pct) !== filtro) return false;
-  const ops = m.turnos.map(t => nombrePersona(t.nombre)).join(" ");
-  return coincide(`${m.nombre} ${ops}`);
+  return coincide(textoMaquina(m));
 }
 function pasaOperador(o) {
   if (filtro !== "todas" && claseCump(o.pct) !== filtro) return false;
-  return coincide(`${o.nombre} ${o.maquina}`);
+  return coincide(`${o.nombre} ${o.crudo || ""} ${o.maquina}`);
+}
+function opsQueCoinciden(m) {
+  if (!textoBusca() || coincide(m.nombre)) return "";
+  const etiquetas = [];
+  const poner = crudo => {
+    if (!crudo || !coincide(crudo)) return;
+    const nom = nombrePersona(crudo);
+    const etiqueta = nom !== "Sin operador" ? nom : String(crudo).replace(/\s+/g, " ").trim().replace(/^MAQ\.?\s*/i, "");
+    if (etiqueta && !etiquetas.includes(etiqueta)) etiquetas.push(etiqueta);
+  };
+  m.turnos.forEach(t => poner(t.nombre));
+  (m.captura && m.captura.lineas || []).forEach(l => poner(l.operador));
+  return etiquetas.slice(0, 2).join(" · ");
 }
 function actualizarFiltros() {
   const n = { todas: lista.length, verde: 0, rojo: 0, sin: 0 };
@@ -863,7 +890,8 @@ function pintar() {
   document.getElementById("figurasMaquina").innerHTML = visibles.length ? visibles.map((m, i) => {
     const tono = claseCump(m.pct);
     const avance = m.pct !== null && Number.isFinite(m.pct) ? Math.min(100, Math.max(0, m.pct * 100)) : 0;
-    return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}" style="animation-delay:${Math.min(i, 24) * 22}ms"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="mini"><i style="--w:${avance}%"></i></span><span class="dt c-mil">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${lineaCap(m.captura)}</span></button>`;
+    const hallado = opsQueCoinciden(m);
+    return `<button type="button" class="fig ${tono}${m.nombre === elegida ? " elegida" : ""}" data-maq="${escapar(m.nombre)}" style="animation-delay:${Math.min(i, 24) * 22}ms"><span class="placa"><img src="maquina-bolseo.png" alt=""></span><span class="nm">${escapar(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="mini"><i style="--w:${avance}%"></i></span><span class="dt c-mil">${m.total ? miles(m.total) + " millares" : "0 millares"}</span><span class="extra">${hallado ? escapar(hallado) : lineaCap(m.captura)}</span></button>`;
   }).join("") : vacio;
   const maxM = Math.max(0, ...visibles.map(m => m.total || 0));
   const maqOrd = [...visibles].sort((a, b) => grupoColor(a.pct) - grupoColor(b.pct) || (b.total || 0) - (a.total || 0));
