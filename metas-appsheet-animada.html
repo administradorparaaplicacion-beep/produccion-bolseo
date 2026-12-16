@@ -65,7 +65,7 @@
   button.fig .nm { font-weight:750; font-size:18px; padding:6px 4px 0; }
   button.fig .pct { font-weight:750; font-size:28px; line-height:1.05; font-variant-numeric:tabular-nums; }
   button.fig .dt, button.fig .extra { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  body.ficha #filtros, body.ficha #figurasSeccion { display:none !important; }
+  body.ficha #filtros, body.ficha #figurasSeccion, body.ficha #prodDia { display:none !important; }
   body:not(.ficha) #vistaMaquina { display:none !important; }
   .ficha-top { display:flex; align-items:center; gap:16px; margin:0 0 12px; }
   .volver { position:sticky; top:8px; z-index:4; min-height:56px; padding:12px 22px; border:0; border-radius:14px; background:#1b2430; color:#fff; font-size:18px; font-weight:750; }
@@ -319,6 +319,14 @@
   .pct-general.rojo { border-color:#9d1c1c; }
   .pct-general.rojo strong { color:#9d1c1c; }
   .pct-general.sin strong { color:#5c6b7a; }
+  .dias-total { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+  .dia-total { border:1px solid #d5dde6; border-radius:8px; padding:6px 8px; background:#f7f9fb; min-width:0; }
+  .dia-total span { display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .dia-total strong { display:block; margin-top:2px; font-size:16px; font-variant-numeric:tabular-nums; color:#102033; }
+  .dia-total em { display:block; font-style:normal; font-size:10px; color:#5c6b7a; }
+  .dia-total.semana { background:#0e1c2f; border-color:#0e1c2f; }
+  .dia-total.semana span, .dia-total.semana em { color:#9fb0c3; }
+  .dia-total.semana strong { color:#fff; }
   main.trabajo { padding:10px 12px 28px; }
   section { padding:10px; margin:0 0 8px; }
   .figuras { grid-template-columns:repeat(auto-fill, minmax(176px, 1fr)); gap:6px; }
@@ -385,6 +393,10 @@
 </header>
 <main class="trabajo">
   <p class="estado" id="estado"></p>
+  <section id="prodDia">
+    <h2>Producción total por día</h2>
+    <div class="dias-total" id="diasTotal"></div>
+  </section>
   <section id="vistaMaquina" class="prod">
     <div id="tablaMaquinas"></div>
   </section>
@@ -485,6 +497,17 @@ function pintarGeneral() {
   const caja = document.getElementById("pctGeneral");
   caja.className = "pct-general " + claseCump(pg);
   caja.querySelector("strong").textContent = entero(pg);
+}
+function pintarDias() {
+  const dias = [0, 0, 0, 0, 0, 0];
+  lista.forEach(m => m.turnos.forEach(t => {
+    (t.dias || []).forEach((n, i) => { if (i < 6) dias[i] += Number(n) || 0; });
+  }));
+  const total = dias.reduce((s, n) => s + n, 0);
+  const cajas = ETIQUETAS.map((eti, i) => `<div class="dia-total"><span>${escapar(eti)}</span><strong class="c-mil">${miles(dias[i])}</strong><em>millares</em></div>`).join("");
+  document.getElementById("diasTotal").innerHTML = lista.length
+    ? cajas + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
+    : "";
 }
 function grupoColor(n) {
   if (n === null || !Number.isFinite(n)) return 2;
@@ -739,6 +762,7 @@ function activarDetalle() {
 }
 function pintar() {
   pintarGeneral();
+  pintarDias();
   actualizarFiltros();
   atrasoBarra = 0;
   document.body.classList.toggle("ficha", vista === "maquina" && !!elegida);
@@ -1080,6 +1104,7 @@ function cargar(iso) {
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
     pintarGeneral();
+    pintarDias();
   } else {
     if (elegida && !lista.some(m => m.nombre === elegida)) elegida = "";
     mostrar(vista);
