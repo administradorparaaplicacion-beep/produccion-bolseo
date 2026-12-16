@@ -521,18 +521,45 @@ function pintarGeneral() {
   caja.className = "kpi " + claseCump(pg);
   caja.querySelector("strong").textContent = entero(pg);
 }
+let cacheDiasHoja = { texto: "", porDia: null };
+function piezasHoja() {
+  if (!capturaTexto) return null;
+  if (cacheDiasHoja.texto === capturaTexto) return cacheDiasHoja.porDia;
+  const tabla = filasCsv(capturaTexto);
+  const porDia = {};
+  if (tabla.length >= 2) {
+    const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
+    const iFecha = norm.findIndex(s => s === "FECHA");
+    const iPz = norm.findIndex(s => s === "CANTIDAD PIEZAS");
+    for (let i = 1; i < tabla.length; i++) {
+      const iso = fechaCelda(tabla[i][iFecha]);
+      if (!iso) continue;
+      porDia[iso] = (porDia[iso] || 0) + numeroCelda(tabla[i][iPz]);
+    }
+  }
+  cacheDiasHoja = { texto: capturaTexto, porDia };
+  return porDia;
+}
+function piezasDeFecha(iso, respaldo) {
+  const hoja = piezasHoja();
+  if (!hoja) return respaldo;
+  return hoja[iso] || 0;
+}
 function pintarDias() {
   const dias = [0, 0, 0, 0, 0, 0];
   listaSemana.forEach(m => m.turnos.forEach(t => {
     (t.dias || []).forEach((n, i) => { if (i < 6) dias[i] += Number(n) || 0; });
   }));
-  const total = dias.reduce((s, n) => s + n, 0);
+  const fechas = [];
+  for (let i = 0; i < 6; i++) fechas.push(sumar(lunes, i));
+  const totales = fechas.map((fecha, i) => piezasDeFecha(fecha, dias[i]));
+  const total = totales.reduce((s, n) => s + n, 0);
   const cajas = [];
   for (let i = 0; i < 6; i++) {
-    const fecha = sumar(lunes, i);
+    const fecha = fechas[i];
     const partes = fecha.split("-").map(Number);
     const nom = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
-    cajas.push(`<button type="button" class="dia-total${fecha === diaIso ? " elige" : ""}" data-fecha="${fecha}"><span>${nom} ${partes[2]}</span><strong class="c-mil">${miles(dias[i])}</strong><em>millares</em></button>`);
+    cajas.push(`<button type="button" class="dia-total${fecha === diaIso ? " elige" : ""}" data-fecha="${fecha}"><span>${nom} ${partes[2]}</span><strong class="c-mil">${miles(totales[i])}</strong><em>millares</em></button>`);
   }
   document.getElementById("diasTotal").innerHTML = listaSemana.length
     ? cajas.join("") + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
@@ -564,7 +591,9 @@ function pintarHoy() {
     ? `Acumulado de hoy, ${nombre} ${partes[2]}`
     : `Acumulado del día, ${nombre} ${partes[2]}`;
   const indice = (fecha.getDay() + 6) % 7;
-  caja.querySelector("strong").textContent = listaSemana.length && indice < 6 ? miles(piezasEnDia(listaSemana, indice)) : "—";
+  const respaldo = listaSemana.length && indice < 6 ? piezasEnDia(listaSemana, indice) : null;
+  const total = indice < 6 ? piezasDeFecha(iso, respaldo) : null;
+  caja.querySelector("strong").textContent = total == null ? "—" : miles(total);
 }
 function pintarTotalMes() {
   const caja = document.getElementById("totalMes");
