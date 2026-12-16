@@ -311,12 +311,15 @@
   .barra-erp { padding:8px 14px; }
   .barra-erp h1 { font-size:16px; }
   .barra-erp .barra button, .barra-erp .semana, .chip, #busca { min-height:32px; padding:4px 10px; }
-  .tablero-erp { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .tablero-erp { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; }
   .kpi { display:flex; flex-direction:column; justify-content:center; gap:4px; min-height:72px; padding:10px 14px; border:1px solid #d5dde6; border-radius:8px; background:#f7f9fb; }
   .kpi span { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; line-height:1.2; }
-  .kpi strong { font-size:26px; font-variant-numeric:tabular-nums; line-height:1; color:#102033; }
+  .kpi strong { font-size:22px; font-variant-numeric:tabular-nums; line-height:1; color:#102033; }
+  .kpi.hoy { border-top:3px solid #0e1c2f; }
   .kpi.acum { border-top:3px solid #1565c0; }
   .kpi.acum strong { color:#1565c0; }
+  .kpi.total { border-top:3px solid #0e1c2f; }
+  @media (max-width:1100px) { .tablero-erp { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
   .kpi.mes { background:#0e1c2f; border-color:#0e1c2f; }
   .kpi.mes span { color:#9fb0c3; }
   .kpi.mes strong { color:#fff; }
@@ -400,8 +403,10 @@
   <section id="tableroErp">
     <h2>Indicadores</h2>
     <div class="tablero-erp">
-      <div class="kpi mes" id="acumMes"><span>Acumulado del mes</span><strong>—</strong></div>
-      <div class="kpi acum" id="acumMillares"><span>Acumulado por día</span><strong>—</strong></div>
+      <div class="kpi hoy" id="acumHoy"><span>Millares de hoy</span><strong>—</strong></div>
+      <div class="kpi acum" id="acumMillares"><span>Acumulado por semana</span><strong>—</strong></div>
+      <div class="kpi mes" id="acumMes"><span>Acumulado por mes</span><strong>—</strong></div>
+      <div class="kpi total" id="totalMes"><span>Total del mes</span><strong>—</strong></div>
       <div class="kpi sin" id="pctGeneral"><span>Porcentaje general de todas las máquinas</span><strong>—</strong></div>
     </div>
   </section>
@@ -522,7 +527,44 @@ function pintarDias() {
     ? cajas + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
     : "";
   document.querySelector("#acumMillares strong").textContent = lista.length ? miles(total) : "—";
+  pintarHoy();
   pintarMes();
+}
+const NOMBRE_DIA = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function isoHoy() {
+  const f = new Date();
+  return `${f.getFullYear()}-${String(f.getMonth() + 1).padStart(2, "0")}-${String(f.getDate()).padStart(2, "0")}`;
+}
+function piezasEnDia(maquinas, indice) {
+  let suma = 0;
+  maquinas.forEach(m => m.turnos.forEach(t => { suma += Number((t.dias || [])[indice]) || 0; }));
+  return suma;
+}
+function pintarHoy() {
+  const iso = isoHoy();
+  const partes = iso.split("-").map(Number);
+  const fecha = new Date(partes[0], partes[1] - 1, partes[2]);
+  const caja = document.getElementById("acumHoy");
+  caja.querySelector("span").textContent = `Millares de hoy, ${NOMBRE_DIA[fecha.getDay()]} ${partes[2]}`;
+  const lunesHoy = lunesDe(iso);
+  const indice = (fecha.getDay() + 6) % 7;
+  let maquinas = null;
+  if (lunesHoy === lunes && lista.length) maquinas = lista;
+  else {
+    const viva = armarSemana(lunesHoy);
+    maquinas = viva && viva.some(m => m.total) ? viva : (SEMANAS[lunesHoy] || null);
+  }
+  caja.querySelector("strong").textContent = maquinas && indice < 6 ? miles(piezasEnDia(maquinas, indice)) : "—";
+}
+function pintarTotalMes() {
+  const caja = document.getElementById("totalMes");
+  const mes = String(lunes || "").slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(mes)) {
+    caja.querySelector("strong").textContent = "—";
+    return;
+  }
+  const partes = mes.split("-").map(Number);
+  caja.querySelector("strong").textContent = miles(new Date(partes[0], partes[1], 0).getDate() * 1000000);
 }
 let cacheAcumMes = { texto: "", mes: "", total: null, ultimo: "" };
 function acumularMes() {
@@ -550,13 +592,12 @@ function pintarMes() {
   const caja = document.getElementById("acumMes");
   const eti = caja.querySelector("span");
   const fuerte = caja.querySelector("strong");
+  eti.textContent = "Acumulado por mes";
+  pintarTotalMes();
   if (a.total == null || !a.ultimo) {
-    eti.textContent = "Acumulado del mes";
     fuerte.textContent = "—";
     return;
   }
-  const partes = a.ultimo.split("-").map(Number);
-  eti.textContent = `Acumulado al ${partes[2]} de ${MESES[partes[1] - 1]}`;
   fuerte.textContent = miles(a.total);
 }
 function grupoColor(n) {
