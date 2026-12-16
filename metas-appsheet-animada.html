@@ -945,11 +945,11 @@ function mostrar(nombre) {
   document.getElementById("btnMaquina").classList.toggle("activa", vista === "maquina");
   document.getElementById("btnGraficas").classList.toggle("activa", vista === "graficas");
   document.getElementById("btnOperador").classList.toggle("activa", vista === "operador");
-  const guardada = origen === "hoja"
-    ? `Actualizado con la captura de hoy, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`
+  const guardada = avisoConserva || (origen === "hoja"
+    ? `Actualizado con la captura de hoy, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Queda guardada en esta computadora.`
     : origen
       ? `Captura guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Sigue aquí aunque se apague la computadora o el celular.`
-      : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
+      : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`);
   document.getElementById("estado").textContent = vista === "maquina"
     ? guardada
     : vista === "graficas"
@@ -969,6 +969,7 @@ const CLAVE_CAPTURA = "bolseo-captura-v1";
 let capturaTexto = "";
 let enVivo = false;
 let origen = "";
+let avisoConserva = "";
 let actualizando = false;
 let yaActualizo = false;
 function guardarLocal(texto) {
@@ -982,12 +983,59 @@ function soltarBoton() {
   const btn = document.getElementById("btnActualizar");
   if (btn) { btn.disabled = false; btn.textContent = "Actualizar"; }
 }
+function csvCelda(v) {
+  const s = v == null ? "" : String(v);
+  return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+function textoCsv(tabla) {
+  return tabla.map(f => f.map(csvCelda).join(",")).join("\r\n");
+}
+function conservarCaptura(anterior, nuevo) {
+  const igual = { texto: nuevo, conservadas: 0, corto: false };
+  if (!anterior || !anterior.includes("FECHA")) return igual;
+  const a = filasCsv(anterior);
+  const n = filasCsv(nuevo);
+  const filasA = a.slice(1).filter(f => f.some(c => String(c || "").trim()));
+  const filasN = n.slice(1).filter(f => f.some(c => String(c || "").trim()));
+  if (filasA.length < 50) return igual;
+  const norm = f => (f || []).map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
+  const normN = norm(n[0]);
+  const iId = normN.findIndex(s => s === "ID");
+  const iFecha = normN.findIndex(s => s === "FECHA");
+  if (iId < 0 || iFecha < 0 || filasN.length < 50) return { texto: anterior, conservadas: 0, corto: true };
+  const iIdA = norm(a[0]).findIndex(s => s === "ID");
+  if (iIdA < 0) return igual;
+  const mapa = new Map();
+  filasA.forEach(f => {
+    const id = String(f[iIdA] || "").trim();
+    if (id) mapa.set(id, f);
+  });
+  const idsNuevos = new Set();
+  filasN.forEach(f => {
+    const id = String(f[iId] || "").trim();
+    if (!id) return;
+    idsNuevos.add(id);
+    mapa.set(id, f);
+  });
+  let conservadas = 0;
+  filasA.forEach(f => {
+    const id = String(f[iIdA] || "").trim();
+    if (id && !idsNuevos.has(id)) conservadas += 1;
+  });
+  return { texto: textoCsv([n[0], ...mapa.values()]), conservadas, corto: false };
+}
 function usarCaptura(texto, deDonde) {
-  capturaTexto = texto;
+  const r = conservarCaptura(capturaTexto, texto);
+  capturaTexto = r.texto;
   origen = deDonde;
+  avisoConserva = r.corto
+    ? "La hoja vino incompleta. Se dejó la captura guardada en esta computadora."
+    : r.conservadas
+      ? `Se conservaron ${miles(r.conservadas)} registros que ya estaban en esta computadora.`
+      : "";
   enVivo = true;
   yaActualizo = true;
-  guardarLocal(texto);
+  guardarLocal(capturaTexto);
   soltarBoton();
   cargar(lunes);
 }
