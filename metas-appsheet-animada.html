@@ -311,19 +311,20 @@
   .barra-erp { padding:8px 14px; }
   .barra-erp h1 { font-size:16px; }
   .barra-erp .barra button, .barra-erp .semana, .chip, #busca { min-height:32px; padding:4px 10px; }
-  .pct-general { display:flex; align-items:center; gap:8px; min-height:32px; padding:2px 12px; border:1px solid #c5d0da; border-radius:8px; background:#fff; }
-  .pct-general span { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; line-height:1.15; white-space:nowrap; }
-  .pct-general strong { font-size:18px; font-variant-numeric:tabular-nums; line-height:1; }
-  .pct-general.verde { border-color:#0f6b4c; }
-  .pct-general.verde strong { color:#0f6b4c; }
-  .pct-general.rojo { border-color:#9d1c1c; }
-  .pct-general.rojo strong { color:#9d1c1c; }
-  .pct-general.sin strong { color:#5c6b7a; }
-  .pct-general.acum { border-color:#1565c0; }
-  .pct-general.acum strong { color:#1565c0; }
-  .pct-general.mes { background:#0e1c2f; border-color:#0e1c2f; }
-  .pct-general.mes span { color:#9fb0c3; }
-  .pct-general.mes strong { color:#fff; }
+  .tablero-erp { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+  .kpi { display:flex; flex-direction:column; justify-content:center; gap:4px; min-height:72px; padding:10px 14px; border:1px solid #d5dde6; border-radius:8px; background:#f7f9fb; }
+  .kpi span { font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; line-height:1.2; }
+  .kpi strong { font-size:26px; font-variant-numeric:tabular-nums; line-height:1; color:#102033; }
+  .kpi.acum { border-top:3px solid #1565c0; }
+  .kpi.acum strong { color:#1565c0; }
+  .kpi.mes { background:#0e1c2f; border-color:#0e1c2f; }
+  .kpi.mes span { color:#9fb0c3; }
+  .kpi.mes strong { color:#fff; }
+  .kpi.verde { border-color:#0f6b4c; border-top:3px solid #0f6b4c; }
+  .kpi.verde strong { color:#0f6b4c; }
+  .kpi.rojo { border-color:#9d1c1c; border-top:3px solid #9d1c1c; }
+  .kpi.rojo strong { color:#9d1c1c; }
+  .kpi.sin strong { color:#5c6b7a; }
   .dias-total { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
   .dia-total { border:1px solid #d5dde6; border-radius:8px; padding:6px 8px; background:#f7f9fb; min-width:0; }
   .dia-total span { display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -391,14 +392,19 @@
     <h1 id="titulo">Producción de bolseo</h1>
   </div>
   <div class="barra">
-    <div class="pct-general mes" id="acumMes"><span>Acumulado del mes</span><strong>—</strong></div>
-    <div class="pct-general acum" id="acumMillares"><span>Acumulado por día</span><strong>—</strong></div>
-    <div class="pct-general sin" id="pctGeneral"><span>Porcentaje general de todas las máquinas</span><strong>—</strong></div>
     <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
 </header>
 <main class="trabajo">
+  <section id="tableroErp">
+    <h2>Indicadores</h2>
+    <div class="tablero-erp">
+      <div class="kpi mes" id="acumMes"><span>Acumulado del mes</span><strong>—</strong></div>
+      <div class="kpi acum" id="acumMillares"><span>Acumulado por día</span><strong>—</strong></div>
+      <div class="kpi sin" id="pctGeneral"><span>Porcentaje general de todas las máquinas</span><strong>—</strong></div>
+    </div>
+  </section>
   <p class="estado" id="estado"></p>
   <section id="prodDia">
     <h2>Millares por día de todas las máquinas</h2>
@@ -502,7 +508,7 @@ function pctGeneral(maquinas) {
 function pintarGeneral() {
   const pg = pctGeneral(lista);
   const caja = document.getElementById("pctGeneral");
-  caja.className = "pct-general " + claseCump(pg);
+  caja.className = "kpi " + claseCump(pg);
   caja.querySelector("strong").textContent = entero(pg);
 }
 function pintarDias() {
