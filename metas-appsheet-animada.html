@@ -537,18 +537,10 @@ let cacheDiasHoja = { texto: "", porDia: null };
 function piezasHoja() {
   if (!capturaTexto) return null;
   if (cacheDiasHoja.texto === capturaTexto) return cacheDiasHoja.porDia;
-  const tabla = filasCsv(capturaTexto);
   const porDia = {};
-  if (tabla.length >= 2) {
-    const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
-    const iFecha = norm.findIndex(s => s === "FECHA");
-    const iPz = norm.findIndex(s => s === "CANTIDAD PIEZAS");
-    for (let i = 1; i < tabla.length; i++) {
-      const iso = fechaCelda(tabla[i][iFecha]);
-      if (!iso) continue;
-      porDia[iso] = (porDia[iso] || 0) + numeroCelda(tabla[i][iPz]);
-    }
-  }
+  filasUsables(filasCsv(capturaTexto)).forEach(r => {
+    porDia[r.iso] = (porDia[r.iso] || 0) + r.pz;
+  });
   cacheDiasHoja = { texto: capturaTexto, porDia };
   return porDia;
 }
@@ -624,19 +616,15 @@ function acumularMes() {
   const mes = String(lunes || "").slice(0, 7);
   if (!capturaTexto || !mes) return { total: null, ultimo: "" };
   if (cacheAcumMes.texto === capturaTexto && cacheAcumMes.mes === mes) return cacheAcumMes;
-  const tabla = filasCsv(capturaTexto);
-  if (tabla.length < 2) return { total: null, ultimo: "" };
-  const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
-  const iFecha = norm.findIndex(s => s === "FECHA");
-  const iPz = norm.findIndex(s => s === "CANTIDAD PIEZAS");
+  const usadas = filasUsables(filasCsv(capturaTexto));
+  if (!usadas.length) return { total: null, ultimo: "" };
   let total = 0;
   let ultimo = "";
-  for (let i = 1; i < tabla.length; i++) {
-    const iso = fechaCelda(tabla[i][iFecha]);
-    if (!iso || iso.slice(0, 7) !== mes) continue;
-    total += numeroCelda(tabla[i][iPz]);
-    if (iso > ultimo) ultimo = iso;
-  }
+  usadas.forEach(r => {
+    if (!r.iso || r.iso.slice(0, 7) !== mes) return;
+    total += r.pz;
+    if (r.iso > ultimo) ultimo = r.iso;
+  });
   cacheAcumMes = { texto: capturaTexto, mes, total, ultimo };
   return cacheAcumMes;
 }
@@ -1060,26 +1048,7 @@ function conservarCaptura(anterior, nuevo) {
   const iId = normN.findIndex(s => s === "ID");
   const iFecha = normN.findIndex(s => s === "FECHA");
   if (iId < 0 || iFecha < 0 || filasN.length < 50) return { texto: anterior, conservadas: 0, corto: true };
-  const iIdA = norm(a[0]).findIndex(s => s === "ID");
-  if (iIdA < 0) return igual;
-  const mapa = new Map();
-  filasA.forEach(f => {
-    const id = String(f[iIdA] || "").trim();
-    if (id) mapa.set(id, f);
-  });
-  const idsNuevos = new Set();
-  filasN.forEach(f => {
-    const id = String(f[iId] || "").trim();
-    if (!id) return;
-    idsNuevos.add(id);
-    mapa.set(id, f);
-  });
-  let conservadas = 0;
-  filasA.forEach(f => {
-    const id = String(f[iIdA] || "").trim();
-    if (id && !idsNuevos.has(id)) conservadas += 1;
-  });
-  return { texto: textoCsv([n[0], ...mapa.values()]), conservadas, corto: false };
+  return igual;
 }
 function usarCaptura(texto, deDonde) {
   const r = conservarCaptura(capturaTexto, texto);
@@ -1160,14 +1129,48 @@ function numeroCelda(s) {
   return Number.isFinite(n) ? n : 0;
 }
 function fechaCelda(s) {
-  const t = String(s || "").trim();
+  const t = String(s || "").trim().replace(/\/0?262$/, "/2026");
   let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
   if (m) {
-    const anio = m[3].length === 2 ? "20" + m[3] : m[3];
+    let anio = m[3].length === 2 ? "20" + m[3] : m[3];
+    if (anio === "0262") anio = "2026";
     return `${anio}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+}
+function filasUsables(tabla) {
+  if (!tabla || tabla.length < 2) return [];
+  const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
+  const col = nombre => norm.findIndex(s => s === nombre);
+  const iFecha = col("FECHA");
+  const iPz = col("CANTIDAD PIEZAS");
+  const iMaq = col("MAQUINA");
+  const iTurno = col("TURNO");
+  const iOrden = col("ORDEN");
+  const iOp = col("OPERADOR");
+  const limpio = s => String(s || "").replace(/\s+/g, " ").trim().toUpperCase();
+  const ordenesDic = new Set();
+  const prelim = [];
+  for (let i = 1; i < tabla.length; i++) {
+    const f = tabla[i];
+    if (!f || !f.some(c => String(c || "").trim())) continue;
+    const iso = fechaCelda(f[iFecha]);
+    const orden = limpio(f[iOrden]);
+    if (iso.startsWith("2026-12") && orden) ordenesDic.add(orden);
+    prelim.push({ f, iso, orden });
+  }
+  const porClave = new Map();
+  prelim.forEach(r => {
+    let iso = r.iso;
+    if (/^2026-0[1-7]-\d{2}$/.test(iso) && r.orden && ordenesDic.has(r.orden)) iso = `2026-12-${iso.slice(8)}`;
+    if (!iso) return;
+    const clave = [iso, limpio(r.f[iMaq]), limpio(r.f[iTurno]), r.orden, limpio(r.f[iOp])].join("|");
+    const pz = numeroCelda(r.f[iPz]);
+    const prev = porClave.get(clave);
+    if (!prev || pz >= prev.pz) porClave.set(clave, { f: r.f, iso, pz });
+  });
+  return [...porClave.values()];
 }
 function filasCsv(texto) {
   const filas = [];
@@ -1241,14 +1244,14 @@ function armarSemana(iso) {
     prod[m.nombre] = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
     quien[m.nombre] = [new Map(), new Map(), new Map()];
   });
-  for (let i = 1; i < tabla.length; i++) {
-    const f = tabla[i];
-    const ix = dias.indexOf(fechaCelda(f[col.fecha]));
-    if (ix < 0) continue;
+  filasUsables(tabla).forEach(item => {
+    const f = item.f;
+    const ix = dias.indexOf(item.iso);
+    if (ix < 0) return;
     const nombre = canonMaquina(f[col.maquina]);
-    if (!prod[nombre]) continue;
+    if (!prod[nombre]) return;
     const turno = String(f[col.turno] || "").trim();
-    if (!["1", "2", "3"].includes(turno)) continue;
+    if (!["1", "2", "3"].includes(turno)) return;
     const it = Number(turno) - 1;
     const piezas = numeroCelda(f[col.piezas]);
     const kilos = numeroCelda(f[col.kilos]);
@@ -1274,7 +1277,7 @@ function armarSemana(iso) {
       despAjuste: numONull(f, col.despAjuste), despImp: numONull(f, col.despImp), despRef: numONull(f, col.despRef), despLam: numONull(f, col.despLam), desp,
       velocidad: numONull(f, col.velocidad), tmEspera: horas(f, col.tmEspera), tmCalidad: horas(f, col.tmCalidad), tmAjuste: horas(f, col.tmAjuste), tm
     });
-  }
+  });
   const red = n => Math.round(n * 10) / 10;
   return base.map(m => {
     const turnos = [0, 1, 2].map(it => {
