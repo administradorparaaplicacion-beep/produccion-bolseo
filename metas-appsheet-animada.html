@@ -264,6 +264,9 @@
   .modulo { margin:0; color:#6b7c8f; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; }
   .barra-erp h1 { margin:2px 0 0; color:#102033; font-size:22px; }
   .barra-erp .barra button, .barra-erp .semana { border-radius:8px; min-height:44px; background:#fff; color:#102033; border:1px solid #c5d0da; }
+  .modo { display:inline-flex; border:1px solid #c5d0da; border-radius:8px; overflow:hidden; background:#fff; }
+  .barra-erp .modo button { border:0; border-radius:0; min-height:44px; padding:7px 14px; background:#fff; color:#102033; }
+  .barra-erp .modo button.activa { background:#0e1c2f; color:#fff; }
   #btnActualizar { background:#0e1c2f; color:#fff; border-color:#0e1c2f; }
   main.trabajo { padding:16px 22px 48px; }
   .estado { margin:0 0 12px; font-size:13px; }
@@ -335,6 +338,7 @@
   .dia-total em { display:block; font-style:normal; font-size:10px; color:#5c6b7a; }
   button.dia-total { font:inherit; text-align:left; width:100%; cursor:pointer; color:inherit; }
   .dia-total.elige { border-color:#1565c0; box-shadow:inset 0 0 0 1px #1565c0; }
+  .dia-total.semana.elige { box-shadow:inset 0 0 0 2px #7eb6ff; }
   .dia-total.semana { background:#0e1c2f; border-color:#0e1c2f; }
   .dia-total.semana span, .dia-total.semana em { color:#9fb0c3; }
   .dia-total.semana strong { color:#fff; }
@@ -397,6 +401,10 @@
     <h1 id="titulo">Producción de bolseo</h1>
   </div>
   <div class="barra">
+    <div class="modo" id="modoConsulta">
+      <button type="button" id="btnModoDia" class="activa">Día</button>
+      <button type="button" id="btnModoSemana">Semana</button>
+    </div>
     <label class="semana">Día <input type="date" id="semana" value="2026-12-16"></label>
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
@@ -455,6 +463,7 @@ let vista = "maquina";
 let lunes = "2026-12-07";
 let diaIso = "";
 let indiceDia = 0;
+let modo = "dia";
 let elegida = "";
 let lista = [];
 let listaSemana = [];
@@ -519,6 +528,9 @@ function pintarGeneral() {
   const pg = pctGeneral(lista);
   const caja = document.getElementById("pctGeneral");
   caja.className = "kpi " + claseCump(pg);
+  caja.querySelector("span").textContent = modo === "semana"
+    ? "Porcentaje general de todas las máquinas por semana"
+    : "Porcentaje general de todas las máquinas por día";
   caja.querySelector("strong").textContent = entero(pg);
 }
 let cacheDiasHoja = { texto: "", porDia: null };
@@ -559,14 +571,16 @@ function pintarDias() {
     const fecha = fechas[i];
     const partes = fecha.split("-").map(Number);
     const nom = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
-    cajas.push(`<button type="button" class="dia-total${fecha === diaIso ? " elige" : ""}" data-fecha="${fecha}"><span>${nom} ${partes[2]}</span><strong class="c-mil">${miles(totales[i])}</strong><em>millares</em></button>`);
+    cajas.push(`<button type="button" class="dia-total${modo === "dia" && fecha === diaIso ? " elige" : ""}" data-fecha="${fecha}"><span>${nom} ${partes[2]}</span><strong class="c-mil">${miles(totales[i])}</strong><em>millares</em></button>`);
   }
   document.getElementById("diasTotal").innerHTML = listaSemana.length
-    ? cajas.join("") + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
+    ? cajas.join("") + `<button type="button" class="dia-total semana${modo === "semana" ? " elige" : ""}" id="btnVerSemana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></button>`
     : "";
   document.querySelectorAll("#diasTotal [data-fecha]").forEach(el => {
-    el.onclick = () => cargar(el.dataset.fecha);
+    el.onclick = () => verDia(el.dataset.fecha);
   });
+  const btnSemana = document.getElementById("btnVerSemana");
+  if (btnSemana) btnSemana.onclick = verSemana;
   document.querySelector("#acumMillares strong").textContent = listaSemana.length ? miles(total) : "—";
   pintarHoy();
   pintarMes();
@@ -755,7 +769,7 @@ function metasMaquina(nombre) {
   const base = plantillaDe(lunes) || [];
   const m = base.find(x => x.nombre === nombre);
   if (!m || !m.metas) return null;
-  if (indiceDia >= 0 && indiceDia < m.metas.length) return [m.metas[indiceDia]];
+  if (modo === "dia" && indiceDia >= 0 && indiceDia < m.metas.length) return [m.metas[indiceDia]];
   return m.metas;
 }
 function metaUsadaTurno(nombre, dias, it) {
@@ -1334,6 +1348,48 @@ function vistaDia(m, i) {
   }
   return { nombre: m.nombre, turnos, total, pct, captura };
 }
+function etiquetasDeSemana() {
+  return [0, 1, 2, 3, 4, 5].map(i => {
+    const fecha = sumar(lunes, i);
+    const partes = fecha.split("-").map(Number);
+    const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
+    return `${corto} ${partes[2]}`;
+  });
+}
+function aplicarConsulta() {
+  const partesDia = diaIso.split("-").map(Number);
+  const fecha = new Date(partesDia[0], partesDia[1] - 1, partesDia[2]);
+  const nomLargo = NOMBRE_DIA[fecha.getDay()];
+  const graf = document.getElementById("tituloGraficas");
+  const nota = document.querySelector(".lado-nota");
+  document.getElementById("btnModoDia").classList.toggle("activa", modo === "dia");
+  document.getElementById("btnModoSemana").classList.toggle("activa", modo === "semana");
+  ETIQUETAS.length = 0;
+  if (modo === "semana") {
+    document.getElementById("titulo").textContent = `Producción de bolseo, semana del ${largo(lunes)}`;
+    if (graf) graf.textContent = "Producción de la semana";
+    etiquetasDeSemana().forEach(e => ETIQUETAS.push(e));
+    lista = listaSemana.slice();
+    if (nota) nota.textContent = "Verde desde 95%. Rojo por debajo. La meta es la de la semana.";
+  } else {
+    document.getElementById("titulo").textContent = `Producción de bolseo, ${nomLargo} ${largo(diaIso)}`;
+    if (graf) graf.textContent = `Producción del ${nomLargo} ${partesDia[2]}`;
+    if (indiceDia < 6) {
+      const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][fecha.getDay()];
+      ETIQUETAS.push(`${corto} ${partesDia[2]}`);
+    }
+    lista = indiceDia < 6 ? listaSemana.map(m => vistaDia(m, indiceDia)) : [];
+    if (nota) nota.textContent = "Verde desde 95%. Rojo por debajo. La meta es la del día.";
+  }
+}
+function verDia(iso) {
+  modo = "dia";
+  cargar(iso || diaIso);
+}
+function verSemana() {
+  modo = "semana";
+  cargar(diaIso || lunes);
+}
 function cargar(iso) {
   if (!iso) return;
   diaIso = iso;
@@ -1341,19 +1397,10 @@ function cargar(iso) {
   const partesDia = iso.split("-").map(Number);
   indiceDia = (new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay() + 6) % 7;
   document.getElementById("semana").value = diaIso;
-  const nomLargo = NOMBRE_DIA[new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay()];
-  document.getElementById("titulo").textContent = `Producción de bolseo, ${nomLargo} ${largo(diaIso)}`;
-  const graf = document.getElementById("tituloGraficas");
-  if (graf) graf.textContent = `Producción del ${nomLargo} ${partesDia[2]}`;
-  ETIQUETAS.length = 0;
-  if (indiceDia < 6) {
-    const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay()];
-    ETIQUETAS.push(`${corto} ${partesDia[2]}`);
-  }
   const viva = armarSemana(lunes);
   const hayCaptura = viva && viva.some(m => m.total);
   listaSemana = hayCaptura ? viva : (SEMANAS[lunes] || []);
-  lista = indiceDia < 6 ? listaSemana.map(m => vistaDia(m, indiceDia)) : [];
+  aplicarConsulta();
   if (!lista.length) {
     document.getElementById("estado").textContent = indiceDia > 5
       ? "El domingo no entra en el calendario de producción."
@@ -1377,6 +1424,8 @@ document.querySelectorAll("#filtros .chip").forEach(b => {
 });
 document.getElementById("busca").oninput = () => pintar();
 document.getElementById("semana").onchange = e => cargar(e.target.value);
+document.getElementById("btnModoDia").onclick = () => verDia(diaIso);
+document.getElementById("btnModoSemana").onclick = verSemana;
 document.getElementById("btnActualizar").onclick = () => {
   const btn = document.getElementById("btnActualizar");
   if (btn) { btn.disabled = true; btn.textContent = "Actualizando..."; }
