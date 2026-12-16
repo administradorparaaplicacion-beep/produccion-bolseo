@@ -321,6 +321,9 @@
   .pct-general.sin strong { color:#5c6b7a; }
   .pct-general.acum { border-color:#1565c0; }
   .pct-general.acum strong { color:#1565c0; }
+  .pct-general.mes { background:#0e1c2f; border-color:#0e1c2f; }
+  .pct-general.mes span { color:#9fb0c3; }
+  .pct-general.mes strong { color:#fff; }
   .dias-total { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
   .dia-total { border:1px solid #d5dde6; border-radius:8px; padding:6px 8px; background:#f7f9fb; min-width:0; }
   .dia-total span { display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -388,6 +391,7 @@
     <h1 id="titulo">Producción de bolseo</h1>
   </div>
   <div class="barra">
+    <div class="pct-general mes" id="acumMes"><span>Acumulado del mes</span><strong>—</strong></div>
     <div class="pct-general acum" id="acumMillares"><span>Acumulado de millares</span><strong>—</strong></div>
     <div class="pct-general sin" id="pctGeneral"><span>Porcentaje general de todas las máquinas</span><strong>—</strong></div>
     <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
@@ -512,6 +516,42 @@ function pintarDias() {
     ? cajas + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
     : "";
   document.querySelector("#acumMillares strong").textContent = lista.length ? miles(total) : "—";
+  pintarMes();
+}
+let cacheAcumMes = { texto: "", mes: "", total: null, ultimo: "" };
+function acumularMes() {
+  const mes = String(lunes || "").slice(0, 7);
+  if (!capturaTexto || !mes) return { total: null, ultimo: "" };
+  if (cacheAcumMes.texto === capturaTexto && cacheAcumMes.mes === mes) return cacheAcumMes;
+  const tabla = filasCsv(capturaTexto);
+  if (tabla.length < 2) return { total: null, ultimo: "" };
+  const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
+  const iFecha = norm.findIndex(s => s === "FECHA");
+  const iPz = norm.findIndex(s => s === "CANTIDAD PIEZAS");
+  let total = 0;
+  let ultimo = "";
+  for (let i = 1; i < tabla.length; i++) {
+    const iso = fechaCelda(tabla[i][iFecha]);
+    if (!iso || iso.slice(0, 7) !== mes) continue;
+    total += numeroCelda(tabla[i][iPz]);
+    if (iso > ultimo) ultimo = iso;
+  }
+  cacheAcumMes = { texto: capturaTexto, mes, total, ultimo };
+  return cacheAcumMes;
+}
+function pintarMes() {
+  const a = acumularMes();
+  const caja = document.getElementById("acumMes");
+  const eti = caja.querySelector("span");
+  const fuerte = caja.querySelector("strong");
+  if (a.total == null || !a.ultimo) {
+    eti.textContent = "Acumulado del mes";
+    fuerte.textContent = "—";
+    return;
+  }
+  const partes = a.ultimo.split("-").map(Number);
+  eti.textContent = `Acumulado al ${partes[2]} de ${MESES[partes[1] - 1]}`;
+  fuerte.textContent = miles(a.total);
 }
 function grupoColor(n) {
   if (n === null || !Number.isFinite(n)) return 2;
