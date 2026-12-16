@@ -333,6 +333,8 @@
   .dia-total span { display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dia-total strong { display:block; margin-top:2px; font-size:16px; font-variant-numeric:tabular-nums; color:#102033; }
   .dia-total em { display:block; font-style:normal; font-size:10px; color:#5c6b7a; }
+  button.dia-total { font:inherit; text-align:left; width:100%; cursor:pointer; color:inherit; }
+  .dia-total.elige { border-color:#1565c0; box-shadow:inset 0 0 0 1px #1565c0; }
   .dia-total.semana { background:#0e1c2f; border-color:#0e1c2f; }
   .dia-total.semana span, .dia-total.semana em { color:#9fb0c3; }
   .dia-total.semana strong { color:#fff; }
@@ -386,7 +388,7 @@
     <button type="button" id="btnGraficas">Gráficas</button>
     <button type="button" id="btnOperador">Operadores</button>
   </nav>
-  <p class="lado-nota">Verde desde 95%. Rojo por debajo. La meta es la de la semana.</p>
+  <p class="lado-nota">Verde desde 95%. Rojo por debajo. La meta es la del día.</p>
 </aside>
 <div class="cuerpo">
 <header class="barra-erp">
@@ -395,7 +397,7 @@
     <h1 id="titulo">Producción de bolseo</h1>
   </div>
   <div class="barra">
-    <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
+    <label class="semana">Día <input type="date" id="semana" value="2026-12-16"></label>
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
 </header>
@@ -430,7 +432,7 @@
     <div class="figuras" id="figurasMaquina"></div>
   </section>
   <section id="vistaGraficas" class="prod oculto">
-    <div class="graf-head"><h2>Producción de la semana</h2><p class="leyenda"><i class="m verde"></i>Desde 95%<i class="m rojo"></i>Por debajo</p></div>
+    <div class="graf-head"><h2 id="tituloGraficas">Producción del día</h2><p class="leyenda"><i class="m verde"></i>Desde 95%<i class="m rojo"></i>Por debajo</p></div>
     <div id="barrasMaquinas" class="lienzo"></div>
   </section>
   <section id="graficaOperador" class="prod oculto">
@@ -451,8 +453,11 @@ const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto"
 const ETIQUETAS = [];
 let vista = "maquina";
 let lunes = "2026-12-07";
+let diaIso = "";
+let indiceDia = 0;
 let elegida = "";
 let lista = [];
+let listaSemana = [];
 let filtro = "todas";
 let atrasoBarra = 0;
 let focoDato = "";
@@ -518,15 +523,24 @@ function pintarGeneral() {
 }
 function pintarDias() {
   const dias = [0, 0, 0, 0, 0, 0];
-  lista.forEach(m => m.turnos.forEach(t => {
+  listaSemana.forEach(m => m.turnos.forEach(t => {
     (t.dias || []).forEach((n, i) => { if (i < 6) dias[i] += Number(n) || 0; });
   }));
   const total = dias.reduce((s, n) => s + n, 0);
-  const cajas = ETIQUETAS.map((eti, i) => `<div class="dia-total"><span>${escapar(eti)}</span><strong class="c-mil">${miles(dias[i])}</strong><em>millares</em></div>`).join("");
-  document.getElementById("diasTotal").innerHTML = lista.length
-    ? cajas + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
+  const cajas = [];
+  for (let i = 0; i < 6; i++) {
+    const fecha = sumar(lunes, i);
+    const partes = fecha.split("-").map(Number);
+    const nom = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
+    cajas.push(`<button type="button" class="dia-total${fecha === diaIso ? " elige" : ""}" data-fecha="${fecha}"><span>${nom} ${partes[2]}</span><strong class="c-mil">${miles(dias[i])}</strong><em>millares</em></button>`);
+  }
+  document.getElementById("diasTotal").innerHTML = listaSemana.length
+    ? cajas.join("") + `<div class="dia-total semana"><span>Semana</span><strong class="c-mil">${miles(total)}</strong><em>millares</em></div>`
     : "";
-  document.querySelector("#acumMillares strong").textContent = lista.length ? miles(total) : "—";
+  document.querySelectorAll("#diasTotal [data-fecha]").forEach(el => {
+    el.onclick = () => cargar(el.dataset.fecha);
+  });
+  document.querySelector("#acumMillares strong").textContent = listaSemana.length ? miles(total) : "—";
   pintarHoy();
   pintarMes();
 }
@@ -549,7 +563,7 @@ function pintarHoy() {
   const lunesHoy = lunesDe(iso);
   const indice = (fecha.getDay() + 6) % 7;
   let maquinas = null;
-  if (lunesHoy === lunes && lista.length) maquinas = lista;
+  if (lunesHoy === lunes && listaSemana.length) maquinas = listaSemana;
   else {
     const viva = armarSemana(lunesHoy);
     maquinas = viva && viva.some(m => m.total) ? viva : (SEMANAS[lunesHoy] || null);
@@ -715,7 +729,9 @@ function operadores() {
 function metasMaquina(nombre) {
   const base = plantillaDe(lunes) || [];
   const m = base.find(x => x.nombre === nombre);
-  return m && m.metas ? m.metas : null;
+  if (!m || !m.metas) return null;
+  if (indiceDia >= 0 && indiceDia < m.metas.length) return [m.metas[indiceDia]];
+  return m.metas;
 }
 function metaUsadaTurno(nombre, dias, it) {
   const metas = metasMaquina(nombre);
@@ -792,6 +808,8 @@ function tablaDias(m) {
     : `<td class="num c-kg">—</td><td class="num c-desp">—</td><td class="num c-tm">—</td>`;
   const pieMetaVacio = `<td class="num">—</td><td class="num">—</td><td class="num">—</td>`;
   const pctPie = m.turnos.map(t => `<td class="num ${claseCump(t.pct)}">${entero(t.pct)}</td>`).join("");
+  const rotuloTotal = ETIQUETAS.length === 1 ? "Total del día" : "Total de producción por semana";
+  const rotuloMeta = ETIQUETAS.length === 1 ? "Meta del día" : "Total de meta por semana";
   const tonoMaq = claseCump(m.pct);
   const marca = (n, clave) => focoTurno === n || (clave && focoDato === clave) ? " foco" : "";
   const arco = m.pct === null ? 0 : Math.max(0, Math.min(100, Math.round(m.pct * 100)));
@@ -801,7 +819,7 @@ function tablaDias(m) {
   const maxDia = Math.max(1, ...porDia.map(d => d.total));
   const barrasDia = porDia.map(d => barraSimple(d.eti, d.total, maxDia, d.total ? "mil" : "sin", "")).join("");
   const tableroMaq = `<div class="widgets detalle-dash"><article class="widget dona-caja"><div class="dona ${tonoMaq}" style="--p:${arco}"><div><strong>${entero(m.pct)}</strong><span>máquina</span></div></div></article><article class="widget"><h3>Por turno</h3>${barrasTurno}</article><article class="widget"><h3>Por día</h3>${barrasDia}</article></div>`;
-  return `<div class="ficha-top"><button type="button" class="volver" id="btnVolver">Máquinas</button><div class="ficha-id"><img src="maquina-bolseo.png" alt=""><h3>${escapar(m.nombre)}</h3></div></div>${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>Total de producción por semana</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>Total de meta por semana</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>${fichaLineas(m)}`;
+  return `<div class="ficha-top"><button type="button" class="volver" id="btnVolver">Máquinas</button><div class="ficha-id"><img src="maquina-bolseo.png" alt=""><h3>${escapar(m.nombre)}</h3></div></div>${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>${rotuloTotal}</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>${rotuloMeta}</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>${fichaLineas(m)}`;
 }
 function muestra(n, suf) {
   if (n == null || n === "") return "—";
@@ -946,10 +964,10 @@ function mostrar(nombre) {
   document.getElementById("btnGraficas").classList.toggle("activa", vista === "graficas");
   document.getElementById("btnOperador").classList.toggle("activa", vista === "operador");
   const guardada = avisoConserva || (origen === "hoja"
-    ? `Actualizado con la captura de hoy, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Queda guardada en esta computadora.`
+    ? `Actualizado con la captura del ${largo(diaIso || lunes)}. Queda guardada en esta computadora.`
     : origen
-      ? `Captura guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}. Sigue aquí aunque se apague la computadora o el celular.`
-      : `Captura de AppSheet, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`);
+      ? `Captura guardada del ${largo(diaIso || lunes)}. Sigue aquí aunque se apague la computadora o el celular.`
+      : `Captura de AppSheet del ${largo(diaIso || lunes)}.`);
   document.getElementById("estado").textContent = vista === "maquina"
     ? guardada
     : vista === "graficas"
@@ -1251,23 +1269,70 @@ function armarSemana(iso) {
     };
   });
 }
+function operadorDelDia(m, it, i) {
+  const lineas = (m.captura && m.captura.lineas) || [];
+  const mapa = new Map();
+  lineas.filter(l => l.turno === it && l.dia === i && l.operador).forEach(l => {
+    mapa.set(l.operador, (mapa.get(l.operador) || 0) + (Number(l.piezas) || 0));
+  });
+  let mejor = m.turnos[it] ? m.turnos[it].nombre : "";
+  let max = 0;
+  mapa.forEach((pz, nom) => { if (pz > max) { max = pz; mejor = nom; } });
+  return mejor;
+}
+function vistaDia(m, i) {
+  const base = (plantillaDe(lunes) || []).find(x => x.nombre === m.nombre);
+  const turnos = m.turnos.map((t, it) => {
+    const piezas = Number((t.dias || [])[i]) || 0;
+    const meta = base && base.metas && base.metas[i] ? Number(base.metas[i][it]) || 0 : 0;
+    const pct = piezas > 0 && meta ? piezas / meta : null;
+    return { nombre: operadorDelDia(m, it, i), dias: [piezas > 0 ? piezas : null], pct, total: piezas };
+  });
+  const conPct = turnos.filter(t => t.pct !== null && Number.isFinite(t.pct));
+  const pct = conPct.length ? conPct.reduce((s, t) => s + Math.round(t.pct * 100), 0) / conPct.length / 100 : null;
+  const total = turnos.reduce((s, t) => s + t.total, 0);
+  const c = m.captura;
+  let captura = null;
+  if (c) {
+    const dia = (c.dias && c.dias[i]) || [0, 0, 0];
+    const ops = {};
+    const lineas = (c.lineas || []).filter(l => l.dia === i).map(l => ({ ...l, dia: 0 }));
+    lineas.forEach(l => {
+      const n = numOp(l.operador);
+      if (!n) return;
+      const o = ops[n] || (ops[n] = [0, 0, 0]);
+      o[0] += Number(l.peso) || 0;
+      o[1] += Number(l.desp) || 0;
+      o[2] += Number(l.tm) || 0;
+    });
+    captura = { kilos: dia[0], desp: dia[1], tm: dia[2], dias: [dia], ops, lineas };
+  }
+  return { nombre: m.nombre, turnos, total, pct, captura };
+}
 function cargar(iso) {
+  if (!iso) return;
+  diaIso = iso;
   lunes = lunesDe(iso);
-  document.getElementById("semana").value = lunes;
-  const sabado = sumar(lunes, 5);
-  document.getElementById("titulo").textContent = `Producción de bolseo, ${largo(lunes)} al ${largo(sabado)}`;
+  const partesDia = iso.split("-").map(Number);
+  indiceDia = (new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay() + 6) % 7;
+  document.getElementById("semana").value = diaIso;
+  const nomLargo = NOMBRE_DIA[new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay()];
+  document.getElementById("titulo").textContent = `Producción de bolseo, ${nomLargo} ${largo(diaIso)}`;
+  const graf = document.getElementById("tituloGraficas");
+  if (graf) graf.textContent = `Producción del ${nomLargo} ${partesDia[2]}`;
   ETIQUETAS.length = 0;
-  for (let i = 0; i < 6; i++) {
-    const fecha = sumar(lunes, i);
-    const [y, m, d] = fecha.split("-").map(Number);
-    const nom = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(y, m - 1, d).getDay()];
-    ETIQUETAS.push(`${nom} ${d}`);
+  if (indiceDia < 6) {
+    const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay()];
+    ETIQUETAS.push(`${corto} ${partesDia[2]}`);
   }
   const viva = armarSemana(lunes);
   const hayCaptura = viva && viva.some(m => m.total);
-  lista = hayCaptura ? viva : (SEMANAS[lunes] || []);
+  listaSemana = hayCaptura ? viva : (SEMANAS[lunes] || []);
+  lista = indiceDia < 6 ? listaSemana.map(m => vistaDia(m, indiceDia)) : [];
   if (!lista.length) {
-    document.getElementById("estado").textContent = capturaTexto ? "Esa semana todavía no tiene captura." : "Actualizando la captura de hoy...";
+    document.getElementById("estado").textContent = indiceDia > 5
+      ? "El domingo no entra en el calendario de producción."
+      : capturaTexto ? "Ese día todavía no tiene captura." : "Actualizando la captura de hoy...";
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
     pintarGeneral();
