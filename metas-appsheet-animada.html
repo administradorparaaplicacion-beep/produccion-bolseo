@@ -372,74 +372,10 @@
   .datos-orden strong, .orden .cliente, .orden header { font-size:13px; }
   .orden { padding:8px 10px; }
   .widgets.detalle-dash { grid-template-columns:110px 1fr 1fr; }
-  body { background:#f7f7f7; color:#32363a; font-family:"Segoe UI", Arial, sans-serif; }
-  .erp { display:flex; flex-direction:column; min-height:100vh; background:#f7f7f7; }
-  .barra-erp { display:flex; align-items:center; gap:16px; height:48px; margin:0; padding:0 12px 0 0; background:#354a5f; color:#fff; border:0; position:sticky; top:0; z-index:8; }
-  .sap-logo { display:flex; align-items:center; height:48px; padding:0 16px; background:#0a6ed1; color:#fff; font-size:14px; font-weight:700; letter-spacing:.12em; }
-  .barra-erp .modulo { display:none; }
-  .barra-erp h1 { margin:0; color:#fff; font-size:16px; font-weight:400; }
-  .barra-erp .barra { margin-left:auto; }
-  .barra-erp .semana, .barra-erp .barra button { min-height:32px; border-radius:4px; }
-  .barra-erp .semana { background:transparent; color:#fff; border-color:rgba(255,255,255,.45); }
-  .barra-erp .semana input { color:#fff; }
-  #btnActualizar { background:#0a6ed1; color:#fff; border-color:#0a6ed1; }
-  .sap-cuerpo { display:grid; grid-template-columns:220px 1fr; flex:1; min-width:0; }
-  .lado { background:#fff; color:#32363a; height:calc(100vh - 48px); position:sticky; top:48px; padding:8px; border-right:1px solid #d9d9d9; }
-  .lado .marca { display:none; }
-  .lado button { min-height:40px; border-radius:4px; color:#32363a; font-size:14px; font-weight:400; background:transparent; }
-  .lado button.activa { background:#e5f0fa; color:#0a6ed1; font-weight:700; }
-  .lado-nota { color:#6a6d70; }
-  main.trabajo { background:#f7f7f7; }
-  section { background:#fff; border:1px solid #d9d9d9; border-radius:4px; box-shadow:none; }
-  section h2 { color:#32363a; font-size:14px; font-weight:700; letter-spacing:0; text-transform:none; border-bottom:1px solid #e5e5e5; }
-  .kpi { min-height:96px; padding:14px 16px; border:1px solid #d9d9d9; border-radius:4px; border-left-width:4px; background:#fff; }
-  .kpi span { color:#6a6d70; letter-spacing:0; }
-  .kpi strong { font-size:28px; font-weight:400; color:#32363a; }
-  .kpi.mes { background:#fff; border-color:#d9d9d9; border-left-color:#0a6ed1; }
-  .kpi.mes span, .kpi.mes strong { color:#32363a; }
-  .kpi.acum { background:#fff; border-left-color:#0a6ed1; }
-  .kpi.acum strong { color:#0a6ed1; }
-  .kpi.verde { border-color:#d9d9d9; border-left-color:#107e3e; }
-  .kpi.verde strong { color:#107e3e; }
-  .kpi.rojo { border-color:#d9d9d9; border-left-color:#bb0000; }
-  .kpi.rojo strong { color:#bb0000; }
-  .filtros { border-radius:4px; border-color:#d9d9d9; }
-  .chip, #busca { border-radius:4px; }
-  .chip.activa { background:#0a6ed1; color:#fff; border-color:#0a6ed1; }
-  button.fig { border-radius:4px; border:1px solid #d9d9d9; border-left:4px solid #6a6d70; }
-  button.fig.verde { border-left-color:#107e3e; }
-  button.fig.rojo { border-left-color:#bb0000; }
-  button.fig.verde .pct { color:#107e3e; }
-  button.fig.rojo .pct { color:#bb0000; }
-  thead th, thead th.c-mil, thead th.c-kg, thead th.c-desp, thead th.c-tm { background:#f7f7f7; color:#32363a; }
-  .ficha-top { background:#354a5f; }
-  .volver { border-radius:4px; background:#0a6ed1; }
-  .dia-total { border-radius:4px; border-color:#d9d9d9; }
-  .dia-total.semana { background:#354a5f; border-color:#354a5f; }
-  @media (max-width:900px) {
-    .sap-cuerpo { grid-template-columns:1fr; }
-    .lado { position:static; height:auto; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
-    .lado nav { display:flex; gap:6px; }
-    .lado button { width:auto; }
-    .lado-nota { display:none; }
-    .barra-erp h1 { display:none; }
-  }
 </style>
 </head>
 <body>
 <div class="erp">
-<header class="barra-erp">
-  <div class="sap-logo">BOLSEO</div>
-  <div>
-    <p class="modulo">Módulo de producción</p>
-    <h1 id="titulo">Producción de bolseo</h1>
-  </div>
-  <div class="barra">
-    <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
-    <button type="button" id="btnActualizar">Actualizar</button>
-  </div>
-</header>
-<div class="sap-cuerpo">
 <aside class="lado">
   <div class="marca"><b>BOLSEO</b><span>Sistema de producción</span></div>
   <nav>
@@ -449,6 +385,17 @@
   </nav>
   <p class="lado-nota">Verde desde 95%. Rojo por debajo. La meta es la de la semana.</p>
 </aside>
+<div class="cuerpo">
+<header class="barra-erp">
+  <div>
+    <p class="modulo">Módulo de producción</p>
+    <h1 id="titulo">Producción de bolseo</h1>
+  </div>
+  <div class="barra">
+    <label class="semana">Semana <input type="date" id="semana" value="2026-12-07"></label>
+    <button type="button" id="btnActualizar">Actualizar</button>
+  </div>
+</header>
 <main class="trabajo">
   <section id="tableroErp">
     <h2>Indicadores</h2>
