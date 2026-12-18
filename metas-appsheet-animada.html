@@ -616,24 +616,26 @@ function esDobladora(nombre) {
   const t = String(nombre || "").toUpperCase().replace(/\s+/g, " ").trim();
   return t === "DOBLADORA 1" || t === "DOBLADORA 2";
 }
-let cacheAcumMes = { texto: "", mes: "", total: null, ultimo: "" };
+let cacheAcumMes = { texto: "", dia: "", total: null, ultimo: "" };
 function acumularMes() {
-  const mes = String(lunes || "").slice(0, 7);
-  if (!capturaTexto || !mes) return { total: null, ultimo: "" };
-  if (cacheAcumMes.texto === capturaTexto && cacheAcumMes.mes === mes) return cacheAcumMes;
+  const iso = diaIso || isoHoy();
+  const mes = iso.slice(0, 7);
+  if (!capturaTexto || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return { total: null, ultimo: "" };
+  if (cacheAcumMes.texto === capturaTexto && cacheAcumMes.dia === iso) return cacheAcumMes;
   const usadas = filasUsables(filasCsv(capturaTexto));
   if (!usadas.length) return { total: null, ultimo: "" };
   let total = 0;
   let ultimo = "";
   let posterior = 0;
+  const usaCierre = mes === CIERRE_BOLSEO.mes && iso >= CIERRE_BOLSEO.hasta;
   usadas.forEach(r => {
-    if (!r.iso || r.iso.slice(0, 7) !== mes || esDobladora(r.maq)) return;
+    if (!r.iso || r.iso.slice(0, 7) !== mes || r.iso > iso || esDobladora(r.maq)) return;
     total += r.pz;
     if (r.iso > ultimo) ultimo = r.iso;
-    if (mes === CIERRE_BOLSEO.mes && r.iso > CIERRE_BOLSEO.hasta) posterior += r.pz;
+    if (usaCierre && r.iso > CIERRE_BOLSEO.hasta) posterior += r.pz;
   });
-  if (mes === CIERRE_BOLSEO.mes) total = CIERRE_BOLSEO.total + posterior;
-  cacheAcumMes = { texto: capturaTexto, mes, total, ultimo };
+  if (usaCierre) total = CIERRE_BOLSEO.total + posterior;
+  cacheAcumMes = { texto: capturaTexto, dia: iso, total, ultimo };
   return cacheAcumMes;
 }
 function pintarMes() {
@@ -641,7 +643,9 @@ function pintarMes() {
   const caja = document.getElementById("acumMes");
   const eti = caja.querySelector("span");
   const fuerte = caja.querySelector("strong");
-  eti.textContent = "Acumulado por mes";
+  const iso = diaIso || isoHoy();
+  const dia = Number(iso.slice(8));
+  eti.textContent = dia ? `Acumulado por mes, al ${dia}` : "Acumulado por mes";
   pintarTotalMes();
   if (a.total == null || !a.ultimo) {
     fuerte.textContent = "—";
