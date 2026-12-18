@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta name="theme-color" content="#0f6b4c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bolseo">
+<link rel="manifest" href="bolseo-manifest.json">
+<link rel="icon" href="bolseo-icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="bolseo-icon-180.png">
 <title>Bolseo · Producción</title>
 <style>
   :root { color-scheme: light; --ink:#1c2430; --muted:#5c6b7a; --line:#d5dde6; --bg:#e7edf2; --card:#fff; --accent:#0f6b4c; }
@@ -1490,6 +1497,7 @@ document.getElementById("btnActualizar").onclick = () => {
   liga.searchParams.set("v", String(Date.now()));
   location.replace(liga.href);
 };
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("bolseo-sw.js");
 capturaTexto = leerLocal();
 if (capturaTexto) origen = "guardada";
 cargar(hoyIso());
