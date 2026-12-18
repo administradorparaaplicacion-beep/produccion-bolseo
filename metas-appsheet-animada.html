@@ -612,6 +612,10 @@ function pintarTotalMes() {
   caja.querySelector("strong").textContent = miles(new Date(partes[0], partes[1], 0).getDate() * 1000000);
 }
 const CIERRE_BOLSEO = { mes: "2026-12", hasta: "2026-12-15", total: 11367950 };
+function esDobladora(nombre) {
+  const t = String(nombre || "").toUpperCase().replace(/\s+/g, " ").trim();
+  return t === "DOBLADORA 1" || t === "DOBLADORA 2";
+}
 let cacheAcumMes = { texto: "", mes: "", total: null, ultimo: "" };
 function acumularMes() {
   const mes = String(lunes || "").slice(0, 7);
@@ -623,7 +627,7 @@ function acumularMes() {
   let ultimo = "";
   let posterior = 0;
   usadas.forEach(r => {
-    if (!r.iso || r.iso.slice(0, 7) !== mes) return;
+    if (!r.iso || r.iso.slice(0, 7) !== mes || esDobladora(r.maq)) return;
     total += r.pz;
     if (r.iso > ultimo) ultimo = r.iso;
     if (mes === CIERRE_BOLSEO.mes && r.iso > CIERRE_BOLSEO.hasta) posterior += r.pz;
@@ -1172,7 +1176,7 @@ function filasUsables(tabla) {
     const clave = [iso, limpio(r.f[iMaq]), limpio(r.f[iTurno]), r.orden, limpio(r.f[iOp])].join("|");
     const pz = numeroCelda(r.f[iPz]);
     const prev = porClave.get(clave);
-    if (!prev || pz >= prev.pz) porClave.set(clave, { f: r.f, iso, pz });
+    if (!prev || pz >= prev.pz) porClave.set(clave, { f: r.f, iso, pz, maq: limpio(r.f[iMaq]) });
   });
   return [...porClave.values()];
 }
