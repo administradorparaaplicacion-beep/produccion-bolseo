@@ -611,7 +611,10 @@ function pintarTotalMes() {
   const partes = mes.split("-").map(Number);
   caja.querySelector("strong").textContent = miles(new Date(partes[0], partes[1], 0).getDate() * 1000000);
 }
-const CIERRE_BOLSEO = { mes: "2026-12", hasta: "2026-12-15", total: 11367950 };
+const CIERRES_BOLSEO = [
+  { mes: "2026-12", hasta: "2026-12-16", total: 12274930 },
+  { mes: "2026-12", hasta: "2026-12-15", total: 11367950 }
+];
 function esDobladora(nombre) {
   const t = String(nombre || "").toUpperCase().replace(/\s+/g, " ").trim();
   return t === "DOBLADORA 1" || t === "DOBLADORA 2";
@@ -627,14 +630,14 @@ function acumularMes() {
   let total = 0;
   let ultimo = "";
   let posterior = 0;
-  const usaCierre = mes === CIERRE_BOLSEO.mes && iso >= CIERRE_BOLSEO.hasta;
+  const cierre = CIERRES_BOLSEO.find(c => c.mes === mes && iso >= c.hasta) || null;
   usadas.forEach(r => {
     if (!r.iso || r.iso.slice(0, 7) !== mes || r.iso > iso || esDobladora(r.maq)) return;
     total += r.pz;
     if (r.iso > ultimo) ultimo = r.iso;
-    if (usaCierre && r.iso > CIERRE_BOLSEO.hasta) posterior += r.pz;
+    if (cierre && r.iso > cierre.hasta) posterior += r.pz;
   });
-  if (usaCierre) total = CIERRE_BOLSEO.total + posterior;
+  if (cierre) total = cierre.total + posterior;
   cacheAcumMes = { texto: capturaTexto, dia: iso, total, ultimo };
   return cacheAcumMes;
 }
