@@ -1062,7 +1062,8 @@ function conservarCaptura(anterior, nuevo) {
   const normN = norm(n[0]);
   const iId = normN.findIndex(s => s === "ID");
   const iFecha = normN.findIndex(s => s === "FECHA");
-  if (iId < 0 || iFecha < 0 || filasN.length < 50) return { texto: anterior, conservadas: 0, corto: true };
+  const masCorta = filasN.length < Math.floor(filasA.length * 0.85);
+  if (iId < 0 || iFecha < 0 || filasN.length < 50 || masCorta) return { texto: anterior, conservadas: 0, corto: true };
   return igual;
 }
 function usarCaptura(texto, deDonde) {
@@ -1105,9 +1106,10 @@ function pedirCaptura() {
       if (capturaTexto) {
         origen = "guardada";
         enVivo = true;
+        avisoConserva = "No hubo red. Se dejó la captura guardada en esta computadora.";
         mostrar(vista);
       } else {
-        document.getElementById("estado").textContent = `No se pudo leer la captura de hoy. Se muestra la última guardada, del ${largo(lunes)} al ${largo(sumar(lunes, 5))}.`;
+        document.getElementById("estado").textContent = "No se pudo leer la hoja. En esta computadora todavía no hay una captura guardada.";
       }
     });
   });
