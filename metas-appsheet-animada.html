@@ -537,10 +537,26 @@ let cacheDiasHoja = { texto: "", porDia: null };
 function piezasHoja() {
   if (!capturaTexto) return null;
   if (cacheDiasHoja.texto === capturaTexto) return cacheDiasHoja.porDia;
+  const tabla = filasCsv(capturaTexto);
   const porDia = {};
-  filasUsables(filasCsv(capturaTexto)).forEach(r => {
-    porDia[r.iso] = (porDia[r.iso] || 0) + r.pz;
-  });
+  if (tabla.length >= 2) {
+    const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
+    const col = nombre => norm.findIndex(s => s === nombre);
+    const iFecha = col("FECHA");
+    const iPz = col("CANTIDAD PIEZAS");
+    const iOrden = col("ORDEN");
+    const iMaq = col("MAQUINA");
+    const iTurno = col("TURNO");
+    const iOp = col("OPERADOR");
+    const limpio = s => String(s || "").replace(/\s+/g, " ").trim().toUpperCase();
+    for (let i = 1; i < tabla.length; i++) {
+      const f = tabla[i];
+      if (!f || !f.some(c => String(c || "").trim())) continue;
+      const destino = isoSiAnioMal(fechaCelda(f[iFecha]), limpio(f[iOrden]));
+      if (!destino.startsWith("2026-")) continue;
+      porDia[destino] = (porDia[destino] || 0) + numeroCelda(f[iPz]);
+    }
+  }
   cacheDiasHoja = { texto: capturaTexto, porDia };
   return porDia;
 }
@@ -1146,15 +1162,18 @@ function numeroCelda(s) {
   return Number.isFinite(n) ? n : 0;
 }
 function fechaCelda(s) {
-  const t = String(s || "").trim().replace(/\/0?262$/, "/2026");
+  const t = String(s || "").trim();
   let m = t.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})$/);
   if (m) {
-    let anio = m[3].length === 2 ? "20" + m[3] : m[3];
-    if (anio === "0262") anio = "2026";
+    const anio = m[3].length === 2 ? "20" + m[3] : m[3];
     return `${anio}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
   m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
   return m ? `${m[1]}-${m[2]}-${m[3]}` : "";
+}
+function isoSiAnioMal(iso, orden) {
+  if (!iso || iso.startsWith("2026-") || !/^OT26/.test(orden)) return iso;
+  return `2026-${iso.slice(5)}`;
 }
 function filasUsables(tabla) {
   if (!tabla || tabla.length < 2) return [];
@@ -1179,7 +1198,7 @@ function filasUsables(tabla) {
   }
   const porClave = new Map();
   prelim.forEach(r => {
-    let iso = r.iso;
+    let iso = isoSiAnioMal(r.iso, r.orden);
     if (/^2026-0[1-7]-\d{2}$/.test(iso) && r.orden && ordenesDic.has(r.orden)) iso = `2026-12-${iso.slice(8)}`;
     if (!iso) return;
     const clave = [iso, limpio(r.f[iMaq]), limpio(r.f[iTurno]), r.orden, limpio(r.f[iOp])].join("|");
