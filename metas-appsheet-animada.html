@@ -569,17 +569,13 @@ function piezasHoja() {
     const col = nombre => norm.findIndex(s => s === nombre);
     const iFecha = col("FECHA");
     const iPz = col("CANTIDAD PIEZAS");
-    const iOrden = col("ORDEN");
     const iMaq = col("MAQUINA");
-    const iTurno = col("TURNO");
-    const iOp = col("OPERADOR");
-    const limpio = s => String(s || "").replace(/\s+/g, " ").trim().toUpperCase();
     for (let i = 1; i < tabla.length; i++) {
       const f = tabla[i];
       if (!f || !f.some(c => String(c || "").trim())) continue;
-      const destino = isoSiAnioMal(fechaCelda(f[iFecha]), limpio(f[iOrden]));
-      if (!destino.startsWith("2026-")) continue;
-      porDia[destino] = (porDia[destino] || 0) + numeroCelda(f[iPz]);
+      const iso = fechaCelda(f[iFecha]);
+      if (!iso.startsWith("2026-") || esDobladora(f[iMaq])) continue;
+      porDia[iso] = (porDia[iso] || 0) + numeroCelda(f[iPz]);
     }
   }
   cacheDiasHoja = { texto: capturaTexto, porDia };
