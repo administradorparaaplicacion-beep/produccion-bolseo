@@ -1538,8 +1538,10 @@ document.getElementById("btnActualizar").onclick = () => {
   liga.searchParams.set("v", String(Date.now()));
   location.replace(liga.href);
 };
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("bolseo-sw.js");
-const VERSION_TABLERO = "cuadre-direccion";
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("bolseo-sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
+}
+const VERSION_TABLERO = "abre-y-actualiza";
 function revisarVersion() {
   fetch(location.pathname + "?rev=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(html => {
     const m = String(html || "").match(/VERSION_TABLERO = "([^"]+)"/);
@@ -1552,7 +1554,18 @@ function revisarVersion() {
 }
 revisarVersion();
 setInterval(revisarVersion, 120000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarVersion(); });
+function refrescarAlAbrir() {
+  if (document.hidden || actualizando) return;
+  yaActualizo = false;
+  pedirCaptura();
+}
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) {
+    revisarVersion();
+    refrescarAlAbrir();
+  }
+});
+window.addEventListener("pageshow", e => { if (e.persisted) location.reload(); });
 capturaTexto = leerLocal();
 if (capturaTexto) origen = "guardada";
 cargar(hoyIso());
