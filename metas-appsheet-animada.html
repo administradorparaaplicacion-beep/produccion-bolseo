@@ -809,7 +809,7 @@ function metasMaquina(nombre) {
   const base = plantillaDe(lunes) || [];
   const m = base.find(x => x.nombre === nombre);
   if (!m || !m.metas) return null;
-  if (modo === "dia" && indiceDia >= 0 && indiceDia < m.metas.length) return [m.metas[indiceDia]];
+  if (modo === "dia" && indiceDia >= 0 && indiceDia < 7) return [m.metas[indiceDia] || [null, null, null]];
   return m.metas;
 }
 function metaUsadaTurno(nombre, dias, it) {
@@ -1266,7 +1266,7 @@ function filasCsv(texto) {
 function armarSemana(iso) {
   if (!capturaTexto) return null;
   const base = plantillaDe(iso);
-  const dias = Array.from({ length: 6 }, (_, i) => sumar(iso, i));
+  const dias = Array.from({ length: 7 }, (_, i) => sumar(iso, i));
   const tabla = filasCsv(capturaTexto);
   if (!base || tabla.length < 2) return null;
   const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
@@ -1314,7 +1314,7 @@ function armarSemana(iso) {
   const texto = (f, i) => arreglar(String(celda(f, i) || "").replace(/\s+/g, " ").trim());
   const prod = {}, quien = {}, cap = {};
   base.forEach(m => {
-    prod[m.nombre] = [[0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]];
+    prod[m.nombre] = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
     quien[m.nombre] = [new Map(), new Map(), new Map()];
   });
   filasUsables(tabla).forEach(item => {
@@ -1334,7 +1334,7 @@ function armarSemana(iso) {
     prod[nombre][it][ix] += piezas;
     const op = arreglar(String(f[col.operador] || "").replace(/\s+/g, " ").trim());
     if (op) quien[nombre][it].set(op, (quien[nombre][it].get(op) || 0) + piezas);
-    const b = cap[nombre] || (cap[nombre] = { kilos: 0, desp: 0, tm: 0, dias: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], ops: {}, lineas: [] });
+    const b = cap[nombre] || (cap[nombre] = { kilos: 0, desp: 0, tm: 0, dias: [[0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0], [0, 0, 0]], ops: {}, lineas: [] });
     b.kilos += kilos; b.desp += desp; b.tm += tm;
     b.dias[ix][0] += kilos; b.dias[ix][1] += desp; b.dias[ix][2] += tm;
     const num = (op.match(/^(\d+)/) || [])[1];
@@ -1358,7 +1358,8 @@ function armarSemana(iso) {
       const metas = [];
       let suma = 0, diasCon = 0;
       diasProd.forEach((p, i) => {
-        const meta = m.metas[i][it];
+        if (i > 5) return;
+        const meta = m.metas[i] ? m.metas[i][it] : null;
         if (meta) metas.push(meta);
         if (p > 0 && meta) { suma += p; diasCon += 1; }
       });
@@ -1450,11 +1451,11 @@ function aplicarConsulta() {
   } else {
     document.getElementById("titulo").textContent = `Producción de bolseo, ${nomLargo} ${largo(diaIso)}`;
     if (graf) graf.textContent = `Producción del ${nomLargo} ${partesDia[2]}`;
-    if (indiceDia < 6) {
+    if (indiceDia < 7) {
       const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][fecha.getDay()];
       ETIQUETAS.push(`${corto} ${partesDia[2]}`);
     }
-    lista = indiceDia < 6 ? listaSemana.map(m => vistaDia(m, indiceDia)) : [];
+    lista = indiceDia < 7 ? listaSemana.map(m => vistaDia(m, indiceDia)) : [];
     if (nota) nota.textContent = "Verde desde 95%. Rojo por debajo. La meta es la del día.";
   }
 }
@@ -1479,7 +1480,7 @@ function cargar(iso) {
   aplicarConsulta();
   if (!lista.length) {
     document.getElementById("estado").textContent = indiceDia > 5
-      ? "Domingo. El acumulado del día sí se muestra."
+      ? "Ese día todavía no tiene captura."
       : capturaTexto ? "Ese día todavía no tiene captura." : "Actualizando la captura de hoy...";
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
