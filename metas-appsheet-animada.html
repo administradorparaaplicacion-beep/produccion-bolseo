@@ -567,7 +567,7 @@ function piezasHoja() {
   if (tabla.length >= 2) {
     const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
     const col = nombre => norm.findIndex(s => s === nombre);
-    const iFecha = indiceFecha(norm);
+    const iFecha = indiceFecha(tabla);
     const iPz = col("CANTIDAD PIEZAS");
     const iMaq = col("MAQUINA");
     for (let i = 1; i < tabla.length; i++) {
@@ -1087,18 +1087,26 @@ function csvCelda(v) {
 function textoCsv(tabla) {
   return tabla.map(f => f.map(csvCelda).join(",")).join("\r\n");
 }
-function indiceFecha(norm) {
+function indiceFecha(tabla) {
+  const norm = ((tabla && tabla[0]) || []).map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
   const i = norm.findIndex(s => s === "FECHA");
   if (i >= 0) return i;
-  const piezas = norm.findIndex(s => s === "PIEZAS DE LA ORDEN");
-  if (piezas >= 0 && piezas + 1 < norm.length && !norm[piezas + 1]) return piezas + 1;
-  return -1;
+  let mejor = -1;
+  let mejorN = 0;
+  for (let c = 0; c < norm.length; c++) {
+    let n = 0;
+    for (let r = 1; r < Math.min((tabla || []).length, 40); r++) {
+      if (fechaCelda(tabla[r] && tabla[r][c])) n++;
+    }
+    if (n > mejorN) { mejorN = n; mejor = c; }
+  }
+  return mejorN >= 5 ? mejor : -1;
 }
 function conservarCaptura(anterior, nuevo) {
   const igual = { texto: nuevo, conservadas: 0, corto: false };
   const a = filasCsv(anterior || "");
   const normA = (a[0] || []).map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
-  if (!anterior || indiceFecha(normA) < 0) return igual;
+  if (!anterior || indiceFecha(a) < 0) return igual;
   const n = filasCsv(nuevo);
   const filasA = a.slice(1).filter(f => f.some(c => String(c || "").trim()));
   const filasN = n.slice(1).filter(f => f.some(c => String(c || "").trim()));
@@ -1106,7 +1114,7 @@ function conservarCaptura(anterior, nuevo) {
   const norm = f => (f || []).map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
   const normN = norm(n[0]);
   const iId = normN.findIndex(s => s === "ID");
-  const iFecha = indiceFecha(normN);
+  const iFecha = indiceFecha(n);
   const masCorta = filasN.length < Math.floor(filasA.length * 0.85);
   if (iId < 0 || iFecha < 0 || filasN.length < 50 || masCorta) return { texto: anterior, conservadas: 0, corto: true };
   return igual;
@@ -1208,7 +1216,7 @@ function filasUsables(tabla) {
   if (!tabla || tabla.length < 2) return [];
   const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
   const col = nombre => norm.findIndex(s => s === nombre);
-  const iFecha = indiceFecha(norm);
+  const iFecha = indiceFecha(tabla);
   const iPz = col("CANTIDAD PIEZAS");
   const iMaq = col("MAQUINA");
   const iTurno = col("TURNO");
@@ -1264,7 +1272,7 @@ function armarSemana(iso) {
   const norm = tabla[0].map(s => String(s).replace(/\s+/g, " ").trim().toUpperCase());
   const idx = fn => norm.findIndex(fn);
   const col = {
-    fecha: indiceFecha(norm),
+    fecha: indiceFecha(tabla),
     maquina: idx(s => s === "MAQUINA"),
     operador: idx(s => s === "OPERADOR"),
     turno: idx(s => s === "TURNO"),
