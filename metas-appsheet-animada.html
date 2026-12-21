@@ -277,6 +277,7 @@
   #btnActualizar { background:#0e1c2f; color:#fff; border-color:#0e1c2f; }
   main.trabajo { padding:16px 22px 48px; }
   .estado { margin:0 0 12px; font-size:13px; }
+  .estado.alerta { color:#9b1c1c; font-weight:700; }
   .filtros { background:#fff; border:1px solid #d5dde6; border-radius:8px; padding:10px; }
   .chip, #busca { border-radius:6px; min-height:44px; }
   section { border:1px solid #d5dde6; border-radius:8px; box-shadow:none; }
@@ -587,13 +588,13 @@ function piezasDeFecha(iso, respaldo) {
   return hoja[iso] || 0;
 }
 function pintarDias() {
-  const dias = [0, 0, 0, 0, 0, 0];
+  const dias = [0, 0, 0, 0, 0, 0, 0];
   listaSemana.forEach(m => m.turnos.forEach(t => {
-    (t.dias || []).forEach((n, i) => { if (i < 6) dias[i] += Number(n) || 0; });
+    (t.dias || []).forEach((n, i) => { if (i < 7) dias[i] += Number(n) || 0; });
   }));
   const fechas = [];
   for (let i = 0; i < 7; i++) fechas.push(sumar(lunes, i));
-  const totales = fechas.map((fecha, i) => piezasDeFecha(fecha, i < 6 ? dias[i] : 0));
+  const totales = fechas.map((fecha, i) => piezasDeFecha(fecha, dias[i]));
   const total = totales.reduce((s, n) => s + n, 0);
   const cajas = [];
   for (let i = 0; i < 7; i++) {
@@ -624,6 +625,21 @@ function piezasEnDia(maquinas, indice) {
   maquinas.forEach(m => m.turnos.forEach(t => { suma += Number((t.dias || [])[indice]) || 0; }));
   return suma;
 }
+function avisoCuadre() {
+  if (!capturaTexto || !yaActualizo || !lunes) return "";
+  if (modo === "semana") {
+    let hoja = 0;
+    for (let i = 0; i < 7; i++) hoja += piezasDeFecha(sumar(lunes, i), 0);
+    const maq = listaSemana.reduce((s, m) => s + (Number(m.total) || 0), 0);
+    if (hoja !== maq) return `La semana suma ${miles(hoja)} y las máquinas suman ${miles(maq)}. Esta pantalla no cuadra.`;
+    return "";
+  }
+  const hoja = piezasDeFecha(diaIso, 0);
+  const maq = listaSemana.length ? piezasEnDia(listaSemana, indiceDia) : 0;
+  if (hoja > 0 && maq === 0) return "Hay producción en el día y las máquinas están vacías. Esta pantalla no se debe mostrar.";
+  if (hoja !== maq) return `El día suma ${miles(hoja)} y las máquinas suman ${miles(maq)}. Esta pantalla no cuadra.`;
+  return "";
+}
 function pintarHoy() {
   const iso = diaIso || isoHoy();
   const partes = iso.split("-").map(Number);
@@ -634,7 +650,7 @@ function pintarHoy() {
     ? `Acumulado de hoy, ${nombre} ${partes[2]}`
     : `Acumulado del día, ${nombre} ${partes[2]}`;
   const indice = (fecha.getDay() + 6) % 7;
-  const respaldo = listaSemana.length && indice < 6 ? piezasEnDia(listaSemana, indice) : 0;
+  const respaldo = listaSemana.length && indice < 7 ? piezasEnDia(listaSemana, indice) : 0;
   const total = piezasDeFecha(iso, respaldo);
   caja.querySelector("strong").textContent = miles(total);
 }
@@ -1047,11 +1063,14 @@ function mostrar(nombre) {
     : origen
       ? `Captura guardada del ${largo(diaIso || lunes)}. Sigue aquí aunque se apague la computadora o el celular.`
       : `Captura de AppSheet del ${largo(diaIso || lunes)}.`);
-  document.getElementById("estado").textContent = vista === "maquina"
+  const cuadre = avisoCuadre();
+  const estado = document.getElementById("estado");
+  estado.classList.toggle("alerta", !!cuadre);
+  estado.textContent = cuadre || (vista === "maquina"
     ? guardada
     : vista === "graficas"
       ? "Las gráficas juntan primero los verdes, desde 95%, y después los rojos."
-      : "Detalle de cada operador: millares, kilos, desperdicio y tiempo muerto.";
+      : "Detalle de cada operador: millares, kilos, desperdicio y tiempo muerto.");
   pintar();
   document.querySelectorAll("#figurasSeccion, #vistaGraficas, #graficaOperador, #vistaOperador").forEach(el => {
     el.classList.remove("entra");
@@ -1132,7 +1151,7 @@ function usarCaptura(texto, deDonde) {
   yaActualizo = true;
   guardarLocal(capturaTexto);
   soltarBoton();
-  cargar(lunes);
+  cargar(diaIso || lunes);
 }
 function pedirCaptura() {
   if (actualizando) return;
@@ -1317,7 +1336,15 @@ function armarSemana(iso) {
     prod[m.nombre] = [[0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 0]];
     quien[m.nombre] = [new Map(), new Map(), new Map()];
   });
-  filasUsables(tabla).forEach(item => {
+  const filasDia = [];
+  for (let i = 1; i < tabla.length; i++) {
+    const f = tabla[i];
+    if (!f || !f.some(c => String(c || "").trim())) continue;
+    const isoFila = fechaCelda(f[col.fecha]);
+    if (!isoFila.startsWith("2026-")) continue;
+    filasDia.push({ f, iso: isoFila });
+  }
+  filasDia.forEach(item => {
     const f = item.f;
     const ix = dias.indexOf(item.iso);
     if (ix < 0) return;
@@ -1426,7 +1453,7 @@ function vistaDia(m, i) {
   return { nombre: m.nombre, turnos, total, pct, captura };
 }
 function etiquetasDeSemana() {
-  return [0, 1, 2, 3, 4, 5].map(i => {
+  return [0, 1, 2, 3, 4, 5, 6].map(i => {
     const fecha = sumar(lunes, i);
     const partes = fecha.split("-").map(Number);
     const corto = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
@@ -1479,9 +1506,10 @@ function cargar(iso) {
   listaSemana = hayCaptura ? viva : (SEMANAS[lunes] || []);
   aplicarConsulta();
   if (!lista.length) {
-    document.getElementById("estado").textContent = indiceDia > 5
-      ? "Ese día todavía no tiene captura."
-      : capturaTexto ? "Ese día todavía no tiene captura." : "Actualizando la captura de hoy...";
+    const cuadre = avisoCuadre();
+    const estado = document.getElementById("estado");
+    estado.classList.toggle("alerta", !!cuadre);
+    estado.textContent = cuadre || (capturaTexto ? "Ese día todavía no tiene captura." : "Actualizando la captura de hoy...");
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
     pintarGeneral();
@@ -1511,6 +1539,20 @@ document.getElementById("btnActualizar").onclick = () => {
   location.replace(liga.href);
 };
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("bolseo-sw.js");
+const VERSION_TABLERO = "cuadre-direccion";
+function revisarVersion() {
+  fetch(location.pathname + "?rev=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(html => {
+    const m = String(html || "").match(/VERSION_TABLERO = "([^"]+)"/);
+    if (m && m[1] && m[1] !== VERSION_TABLERO) {
+      const liga = new URL(location.href);
+      liga.searchParams.set("v", String(Date.now()));
+      location.replace(liga.href);
+    }
+  }).catch(() => {});
+}
+revisarVersion();
+setInterval(revisarVersion, 120000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) revisarVersion(); });
 capturaTexto = leerLocal();
 if (capturaTexto) origen = "guardada";
 cargar(hoyIso());
