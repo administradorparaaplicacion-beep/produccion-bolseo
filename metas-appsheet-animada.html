@@ -338,7 +338,7 @@
   .kpi.rojo { border-color:#9d1c1c; border-top:3px solid #9d1c1c; }
   .kpi.rojo strong { color:#9d1c1c; }
   .kpi.sin strong { color:#5c6b7a; }
-  .dias-total { display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:6px; }
+  .dias-total { display:grid; grid-template-columns:repeat(8, minmax(0, 1fr)); gap:6px; }
   .dia-total { border:1px solid #d5dde6; border-radius:8px; padding:6px 8px; background:#f7f9fb; min-width:0; }
   .dia-total span { display:block; font-size:11px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#5c6b7a; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .dia-total strong { display:block; margin-top:2px; font-size:16px; font-variant-numeric:tabular-nums; color:#102033; }
@@ -592,11 +592,11 @@ function pintarDias() {
     (t.dias || []).forEach((n, i) => { if (i < 6) dias[i] += Number(n) || 0; });
   }));
   const fechas = [];
-  for (let i = 0; i < 6; i++) fechas.push(sumar(lunes, i));
-  const totales = fechas.map((fecha, i) => piezasDeFecha(fecha, dias[i]));
+  for (let i = 0; i < 7; i++) fechas.push(sumar(lunes, i));
+  const totales = fechas.map((fecha, i) => piezasDeFecha(fecha, i < 6 ? dias[i] : 0));
   const total = totales.reduce((s, n) => s + n, 0);
   const cajas = [];
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 7; i++) {
     const fecha = fechas[i];
     const partes = fecha.split("-").map(Number);
     const nom = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"][new Date(partes[0], partes[1] - 1, partes[2]).getDay()];
@@ -634,9 +634,9 @@ function pintarHoy() {
     ? `Acumulado de hoy, ${nombre} ${partes[2]}`
     : `Acumulado del día, ${nombre} ${partes[2]}`;
   const indice = (fecha.getDay() + 6) % 7;
-  const respaldo = listaSemana.length && indice < 6 ? piezasEnDia(listaSemana, indice) : null;
-  const total = indice < 6 ? piezasDeFecha(iso, respaldo) : null;
-  caja.querySelector("strong").textContent = total == null ? "—" : miles(total);
+  const respaldo = listaSemana.length && indice < 6 ? piezasEnDia(listaSemana, indice) : 0;
+  const total = piezasDeFecha(iso, respaldo);
+  caja.querySelector("strong").textContent = miles(total);
 }
 function pintarTotalMes() {
   const caja = document.getElementById("totalMes");
@@ -1479,7 +1479,7 @@ function cargar(iso) {
   aplicarConsulta();
   if (!lista.length) {
     document.getElementById("estado").textContent = indiceDia > 5
-      ? "El domingo no entra en el calendario de producción."
+      ? "Domingo. El acumulado del día sí se muestra."
       : capturaTexto ? "Ese día todavía no tiene captura." : "Actualizando la captura de hoy...";
     document.getElementById("figurasMaquina").innerHTML = "";
     document.getElementById("tablaMaquinas").innerHTML = "";
