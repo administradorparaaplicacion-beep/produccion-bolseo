@@ -371,7 +371,7 @@ function pintar() {
   document.querySelector("#kpiDia strong").innerHTML = miles(totalDia(dia)) + "<small>" + miles(kilosDia(dia)) + " kg</small>";
   document.querySelector("#kpiDia span").textContent = "Acumulado del día, piezas, " + CORTOS[f.getDay()].toLowerCase() + " " + f.getDate();
   document.querySelector("#kpiSemana strong").innerHTML = miles(semana) + "<small>" + miles(semanaKg) + " kg</small>";
-  document.querySelector("#kpiMes span").textContent = "Piezas de " + MESES[f.getMonth()] + ", al " + f.getDate();
+  document.querySelector("#kpiMes span").textContent = "Acumulado por mes, al " + f.getDate();
   document.querySelector("#kpiMes strong").innerHTML = miles(mes) + "<small>" + miles(mesKg) + " kg</small>";
   document.querySelector("#kpiTotal span").textContent = "Meta del mes";
   document.querySelector("#kpiTotal strong").innerHTML = miles(META_PZ) + "<small>piezas</small>";
