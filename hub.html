@@ -28,9 +28,9 @@
   .otras { margin-top:18px; }
   .otras h2 { margin:0 0 8px; font-size:16px; }
   .otras .areas { grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); }
-  .area .fotos-orden { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; height:110px; margin:0; color:inherit; }
-  .area .fotos-orden img { width:100%; height:110px; object-fit:contain; background:#f4f7f8; border-radius:6px; }
-  .area .fotos-orden img.negro { background:#0a0a0a; }
+  .area .lupa-card { display:grid; place-items:center; height:110px; margin:0; background:#f4f7f8; border-radius:8px; color:inherit; }
+  .area .lupa-card svg { width:72px; height:72px; transition: transform .18s ease; }
+  .area:hover .lupa-card svg, .area:focus-visible .lupa-card svg { transform: rotate(-16deg) scale(1.08); }
   @media (max-width:800px) {
     .erp { grid-template-columns:minmax(0, 1fr); }
     .logo-flexigrip { width:160px; }
@@ -83,19 +83,23 @@
       <h2>Consultas aparte</h2>
       <div class="areas">
         <a class="area" href="ordenes.html">
-          <span class="fotos-orden">
-            <img src="maquina-bolseo.png" alt="">
-            <img class="negro" src="maquina-impresion.png" alt="">
-            <img src="maquina-laminacion.png" alt="">
-            <img class="negro" src="maquina-pouch.png" alt="">
-            <img src="maquina-refinado.png" alt="">
+          <span class="lupa-card" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0e1c2f" stroke-width="2" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.2"></circle>
+              <path d="M15.2 15.2 L20.2 20.2"></path>
+            </svg>
           </span>
           <b>Consulta de órdenes</b>
           <span>Busca una orden y ve lo producido en cada área.</span>
           <em>Abrir órdenes</em>
         </a>
         <a class="area" id="linkCliente" href="produccion/index.html">
-          <img src="maquina-bolseo.png" alt="">
+          <span class="lupa-card" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#0e1c2f" stroke-width="2" stroke-linecap="round">
+              <circle cx="10.5" cy="10.5" r="6.2"></circle>
+              <path d="M15.2 15.2 L20.2 20.2"></path>
+            </svg>
+          </span>
           <b>Producción por cliente</b>
           <span>Piezas y kilos de bolseo, por cliente y por máquina.</span>
           <em>Abrir producción por cliente</em>
