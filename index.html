@@ -38,7 +38,8 @@
   .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 72px; }
   header.top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin-bottom: 18px; }
   .logo-flexigrip { display: block; width: 220px; max-width: 100%; height: auto; margin: 0 0 12px; }
-  .candado .logo-flexigrip { width: 240px; margin: 0 auto 16px; }
+  .foto-bolseo { display: block; width: 220px; max-width: 100%; height: 120px; object-fit: contain; background: #fff; border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; }
+  .marca-tablero { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
   .eyebrow { letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; color: var(--accent); font-weight: 700; margin: 0 0 6px; }
   h1 { font-family: Palatino, "Iowan Old Style", Georgia, serif; font-size: 40px; line-height: 1.02; font-weight: 600; margin: 0; letter-spacing: -0.03em; }
   .lede { margin: 8px 0 0; max-width: 720px; color: var(--muted); }
@@ -316,22 +317,14 @@
   }
 </style>
 </head>
-<body class="cerrado">
-<div class="candado">
-  <form id="formaClave">
-    <img class="logo-flexigrip" src="logo-flexigrip.png" alt="Flexigrip">
-    <p class="eyebrow">Bolseo · gerencia</p>
-    <h1>Producción por cliente</h1>
-    <p>Escribe la contraseña. En esta computadora se queda guardada.</p>
-    <input id="clave" type="password" autocomplete="current-password" placeholder="Contraseña" required>
-    <button type="submit">Entrar</button>
-    <p class="error" id="claveError" hidden>Esa contraseña no es.</p>
-  </form>
-</div>
+<body>
 <div class="wrap">
   <header class="top">
     <div>
-      <img class="logo-flexigrip" src="logo-flexigrip.png" alt="Flexigrip">
+      <div class="marca-tablero">
+        <img class="logo-flexigrip" src="logo-flexigrip.png" alt="Flexigrip">
+        <img class="foto-bolseo" src="maquina-bolseo.png" alt="Máquina de bolseo">
+      </div>
       <p class="eyebrow">Bolseo · gerencia</p>
       <h1>Producción por cliente</h1>
       <p class="lede">El calendario elige el inicio y el final. Debajo están los turnos, las máquinas y, enseguida, el acumulado de cada día.</p>
@@ -341,7 +334,7 @@
       <span id="corteMeta"></span>
     </div>
   </header>
-  <p class="nota compartir"><strong>Este enlace abre fuera de la empresa, también en el iPhone.</strong> La contraseña es la de siempre.<br><button type="button" class="jump" id="btnCopiar">Copiar enlace</button><span class="enlace" id="enlaceVisible"></span></p>
+  <p class="nota compartir"><strong>Este enlace abre fuera de la empresa, también en el iPhone.</strong><br><button type="button" class="jump" id="btnCopiar">Copiar enlace</button><span class="enlace" id="enlaceVisible"></span></p>
   <p id="pieImpreso" class="solo-impresion"></p>
 
   <div class="cal no-print" id="calendario" aria-label="Calendario"></div>
@@ -1775,102 +1768,12 @@ document.getElementById("cuerpo").addEventListener("click", e => {
 document.getElementById("btnPiezas").classList.add("activa");
 window.addEventListener("afterprint", () => { document.title = "Producción por cliente"; });
 
-const CLAVE = "ba121950e4bcb3c888bd2512dfc43bf8c7f688e8ee40c3dd699f51ab256eb58d";
-const ENTRADA = "bolseo-entrada";
-
 function abrirReporte() {
-  document.body.classList.remove("cerrado");
   restaurar();
   cargar(false);
   if (!window.__reloj) window.__reloj = setInterval(() => cargar(false), 20000);
 }
-
-function resumenClave(ascii) {
-  function rightRotate(value, amount) {
-    return (value >>> amount) | (value << (32 - amount));
-  }
-  const mathPow = Math.pow;
-  const maxWord = mathPow(2, 32);
-  let i, j;
-  let result = "";
-  const words = [];
-  const asciiBitLength = ascii.length * 8;
-  const hash = [];
-  const k = [];
-  let primeCounter = 0;
-  const isComposite = {};
-  for (let candidate = 2; primeCounter < 64; candidate++) {
-    if (!isComposite[candidate]) {
-      for (i = 0; i < 313; i += candidate) isComposite[i] = candidate;
-      hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
-      k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
-    }
-  }
-  ascii += "\x80";
-  while (ascii.length % 64 - 56) ascii += "\x00";
-  for (i = 0; i < ascii.length; i++) {
-    j = ascii.charCodeAt(i);
-    words[i >> 2] |= j << ((3 - i) % 4) * 8;
-  }
-  words[words.length] = (asciiBitLength / maxWord) | 0;
-  words[words.length] = asciiBitLength;
-  for (j = 0; j < words.length;) {
-    const w = words.slice(j, (j += 16));
-    const oldHash = hash.slice(0, 8);
-    const next = hash.slice(0, 8);
-    for (i = 0; i < 64; i++) {
-      const w15 = w[i - 15], w2 = w[i - 2];
-      const a = next[0], e = next[4];
-      const temp1 = next[7]
-        + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
-        + ((e & next[5]) ^ (~e & next[6]))
-        + k[i]
-        + (w[i] = i < 16 ? w[i] : (
-          w[i - 16]
-          + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
-          + w[i - 7]
-          + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-        ) | 0);
-      const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
-        + ((a & next[1]) ^ (a & next[2]) ^ (next[1] & next[2]));
-      next.unshift((temp1 + temp2) | 0);
-      next[4] = (next[4] + temp1) | 0;
-    }
-    for (i = 0; i < 8; i++) hash[i] = (next[i] + oldHash[i]) | 0;
-  }
-  for (i = 0; i < 8; i++) {
-    for (j = 3; j + 1; j--) {
-      const b = (hash[i] >> (j * 8)) & 255;
-      result += (b < 16 ? "0" : "") + b.toString(16);
-    }
-  }
-  return result;
-}
-
-(function puerta() {
-  let guardada = "";
-  try { guardada = localStorage.getItem(ENTRADA) || ""; } catch (e) {}
-  if (guardada === CLAVE) {
-    abrirReporte();
-    return;
-  }
-  document.getElementById("formaClave").addEventListener("submit", e => {
-    e.preventDefault();
-    const campo = document.getElementById("clave");
-    const error = document.getElementById("claveError");
-    const h = resumenClave(campo.value.trim());
-    if (h !== CLAVE) {
-      error.textContent = "Esa contraseña no es.";
-      error.hidden = false;
-      campo.select();
-      campo.focus();
-      return;
-    }
-    try { localStorage.setItem(ENTRADA, CLAVE); } catch (err) {}
-    abrirReporte();
-  });
-  document.getElementById("clave").focus();
-})();
+abrirReporte();
 </script>
 </body>
 </html>
