@@ -27,7 +27,10 @@
   .area em { display:block; margin-top:auto; padding-top:10px; font-style:normal; font-weight:700; color:#0e1c2f; }
   .otras { margin-top:18px; }
   .otras h2 { margin:0 0 8px; font-size:16px; }
-  .otras a { display:inline-block; margin:0 8px 8px 0; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; color:inherit; text-decoration:none; font-weight:700; }
+  .otras .areas { grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); }
+  .area .fotos-orden { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:4px; height:110px; margin:0; color:inherit; }
+  .area .fotos-orden img { width:100%; height:110px; object-fit:contain; background:#f4f7f8; border-radius:6px; }
+  .area .fotos-orden img.negro { background:#0a0a0a; }
   @media (max-width:800px) {
     .erp { grid-template-columns:minmax(0, 1fr); }
     .logo-flexigrip { width:160px; }
@@ -78,8 +81,26 @@
     </div>
     <section class="otras">
       <h2>Consultas aparte</h2>
-      <a href="ordenes.html">Consulta de órdenes</a>
-      <a id="linkCliente" href="produccion/index.html">Producción por cliente</a>
+      <div class="areas">
+        <a class="area" href="ordenes.html">
+          <span class="fotos-orden">
+            <img src="maquina-bolseo.png" alt="">
+            <img class="negro" src="maquina-impresion.png" alt="">
+            <img src="maquina-laminacion.png" alt="">
+            <img class="negro" src="maquina-pouch.png" alt="">
+            <img src="maquina-refinado.png" alt="">
+          </span>
+          <b>Consulta de órdenes</b>
+          <span>Busca una orden y ve lo producido en cada área.</span>
+          <em>Abrir órdenes</em>
+        </a>
+        <a class="area" id="linkCliente" href="produccion/index.html">
+          <img src="maquina-bolseo.png" alt="">
+          <b>Producción por cliente</b>
+          <span>Piezas y kilos de bolseo, por cliente y por máquina.</span>
+          <em>Abrir producción por cliente</em>
+        </a>
+      </div>
     </section>
   </main>
 </div>
