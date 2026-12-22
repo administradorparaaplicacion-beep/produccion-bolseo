@@ -84,7 +84,7 @@
   button.fig .nm { font-weight:750; font-size:18px; padding:6px 4px 0; }
   button.fig .pct { font-weight:750; font-size:28px; line-height:1.05; font-variant-numeric:tabular-nums; }
   button.fig .dt, button.fig .extra { font-size:13px; color:var(--muted); font-variant-numeric:tabular-nums; }
-  body.ficha #filtros, body.ficha #figurasSeccion, body.ficha #prodDia { display:none !important; }
+  body.ficha #filtros, body.ficha #figurasSeccion, body.ficha #prodDia, body.ficha #tableroErp, body.ficha #estado { display:none !important; }
   body:not(.ficha) #vistaMaquina { display:none !important; }
   .ficha-top { display:flex; align-items:center; gap:16px; margin:0 0 12px; }
   .volver { position:sticky; top:8px; z-index:4; min-height:56px; padding:12px 22px; border:0; border-radius:14px; background:#1b2430; color:#fff; font-size:18px; font-weight:750; }
@@ -937,7 +937,7 @@ function tablaDias(m) {
   const maxDia = Math.max(1, ...porDia.map(d => d.total));
   const barrasDia = porDia.map(d => barraSimple(d.eti, d.total, maxDia, d.total ? "mil" : "sin", "")).join("");
   const tableroMaq = `<div class="widgets detalle-dash"><article class="widget dona-caja"><div class="dona ${tonoMaq}" style="--p:${arco}"><div><strong>${entero(m.pct)}</strong><span>máquina</span></div></div></article><article class="widget"><h3>Por turno</h3>${barrasTurno}</article><article class="widget"><h3>Por día</h3>${barrasDia}</article></div>`;
-  return `<div class="ficha-top"><button type="button" class="volver" id="btnVolver">Máquinas</button><div class="ficha-id"><img src="maquina-bolseo.png" alt=""><h3>${escapar(m.nombre)}</h3></div></div>${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>${rotuloTotal}</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>${rotuloMeta}</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>${fichaLineas(m)}`;
+  return `<div class="ficha-top"><button type="button" class="volver" id="btnVolver">Máquinas</button><div class="ficha-id"><img src="maquina-bolseo.png" alt=""><h3>${escapar(m.nombre)}</h3></div></div>${fichaLineas(m)}${tableroMaq}<div class="resumen">${resumen}</div><div class="turnos">${turnos}</div><table class="dias"><thead><tr><th>Día</th><th class="num c-mil picable${marca(0, "mil")}" data-turno="0">Turno 1</th><th class="num c-mil picable${marca(1, "mil")}" data-turno="1">Turno 2</th><th class="num c-mil picable${marca(2, "mil")}" data-turno="2">Turno 3</th><th class="num c-kg picable${focoDato === "kg" ? " foco" : ""}" data-foco="kg">Kilos</th><th class="num c-desp picable${focoDato === "desp" ? " foco" : ""}" data-foco="desp">Desperdicio</th><th class="num c-tm picable${focoDato === "tm" ? " foco" : ""}" data-foco="tm">T. muerto</th></tr></thead><tbody>${filas}</tbody><tfoot><tr><td>${rotuloTotal}</td>${pies}${pieCap}</tr><tr class="fila-meta"><td>${rotuloMeta}</td>${metasPie}${pieMetaVacio}</tr><tr class="fila-pct"><td>Porcentaje por turno</td>${pctPie}${pieMetaVacio}</tr></tfoot></table><button type="button" class="pct-maq ${tonoMaq}${focoDato === "pct" ? " foco" : ""}" data-foco="pct"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></button>`;
 }
 function muestra(n, suf) {
   if (n == null || n === "") return "—";
@@ -1634,7 +1634,7 @@ document.getElementById("btnActualizar").onclick = () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("bolseo-sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
 }
-const VERSION_TABLERO = "ordenes-turno";
+const VERSION_TABLERO = "ordenes-arriba";
 function revisarVersion() {
   fetch(location.pathname + "?rev=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(html => {
     const m = String(html || "").match(/VERSION_TABLERO = "([^"]+)"/);
