@@ -33,9 +33,17 @@
     font-size: 15.5px;
     line-height: 1.45;
   }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 56px 20px 72px; }
-  .volver-areas { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #0e1c2f; padding: 10px 16px; }
-  .volver-areas a { color: #fff; font-weight: 700; text-decoration: none; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 72px 20px 72px; }
+  .volver-areas { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #0e1c2f; padding: 8px 16px; }
+  .volver-areas a {
+    display: inline-flex; align-items: center; gap: 8px;
+    min-height: 40px; padding: 8px 16px;
+    border: 1px solid #fff; border-radius: 999px;
+    background: #fff; color: #0e1c2f; font-weight: 700; text-decoration: none;
+  }
+  .volver-areas a span { font-size: 20px; line-height: 1; }
+  .volver-areas a:hover { background: #e8edf2; }
+  .volver-areas a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
   header.top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin-bottom: 18px; }
   .logo-flexigrip { display: block; width: 220px; max-width: 100%; height: auto; margin: 0 0 12px; }
   .marca-tablero { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
@@ -74,7 +82,7 @@
   .candado .error { color: var(--accent); font-weight: 650; }
   .candado a { color: var(--accent); font-weight: 650; overflow-wrap: anywhere; }
   nav.bar {
-    position: sticky; top: 42px; z-index: 20;
+    position: sticky; top: 56px; z-index: 20;
     display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
     background: rgba(232, 237, 242, 0.94); backdrop-filter: blur(8px);
     padding: 10px 0 12px; margin-bottom: 8px;
@@ -285,7 +293,8 @@
     .bar-row { grid-template-columns: 96px 1fr 92px; }
   }
   @media (max-width: 640px) {
-    .wrap { padding: 56px 14px calc(36px + env(safe-area-inset-bottom)); }
+    .wrap { padding: 72px 14px calc(36px + env(safe-area-inset-bottom)); }
+    .volver-areas a { min-height: 44px; }
     h1, .candado h1 { font-size: 28px; }
     .jump, .candado button, .cli-btn { min-height: 44px; }
     .kpis, .kpis.tres { grid-template-columns: 1fr; }
@@ -324,7 +333,7 @@
 </head>
 <body>
 <nav class="volver-areas no-print" aria-label="Menú de áreas">
-  <a id="linkAreas" href="hub.html">Áreas</a>
+  <a id="linkAreas" href="hub.html"><span aria-hidden="true">←</span> Regresar a áreas</a>
 </nav>
 <div class="wrap">
   <header class="top">
