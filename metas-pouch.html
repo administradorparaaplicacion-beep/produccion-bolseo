@@ -15,6 +15,7 @@
   .marca { padding:2px 8px 10px; border-bottom:1px solid rgba(255,255,255,.12); margin-bottom:8px; }
   .marca b { display:block; font-size:14px; letter-spacing:.14em; }
   .marca span { display:block; margin-top:4px; color:#9fb0c3; font-size:11px; }
+  .logo-flexigrip { display:block; width:100%; height:auto; background:#fff; border-radius:6px; margin:0 0 8px; }
   .lado nav { display:grid; gap:6px; }
   .lado button { display:flex; align-items:center; width:100%; min-height:34px; margin:0; padding:0 10px; border:0; border-radius:8px; background:transparent; color:#d5deea; font-size:13px; font-weight:650; text-align:left; }
   .lado button.activa { background:#1d4f86; color:#fff; }
@@ -155,6 +156,7 @@
     .erp { grid-template-columns:1fr; }
     .lado { position:static; height:auto; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
     .marca { border:0; margin:0; }
+    .logo-flexigrip { width:132px; margin:0; }
     .lado nav { display:flex; gap:6px; }
     .lado button { width:auto; }
     .lado-nota { display:none; }
@@ -172,6 +174,7 @@
 <body>
 <div class="erp">
 <aside class="lado">
+  <img class="logo-flexigrip" src="logo-flexigrip.png" alt="Flexigrip">
   <div class="marca"><b>POUCH</b><span>Sistema de producción</span></div>
   <nav>
     <button type="button" id="btnMaquina" class="activa">Máquinas</button>
