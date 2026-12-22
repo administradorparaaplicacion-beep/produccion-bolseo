@@ -92,7 +92,8 @@
   .ficha-id img { width:72px; height:56px; object-fit:contain; }
   .ficha-id h3 { margin:0; border:0; padding:0; }
   .ordenes { display:grid; gap:14px; }
-  .dia-orden h4 { margin:4px 0 8px; font-size:18px; }
+  .dia-orden h4, .turno-orden h4 { margin:4px 0 8px; font-size:18px; }
+  .turno-orden { border:1px solid var(--line); border-radius:14px; padding:10px 12px; background:#fff; }
   .orden { border:1px solid var(--line); border-radius:14px; padding:14px 16px; background:#f8fafb; margin:0 0 10px; }
   .orden header { display:flex; justify-content:space-between; gap:12px; align-items:baseline; font-size:16px; }
   .orden .cliente { margin:8px 0 0; font-size:18px; font-weight:750; }
@@ -956,12 +957,17 @@ function fichaLineas(m) {
   const lineas = (m.captura && m.captura.lineas) || [];
   if (!lineas.length) return "";
   const dato = (eti, n, suf) => `<div><span>${eti}</span><strong>${muestra(n, suf)}</strong></div>`;
+  const tarjeta = l => `<article class="orden"><header><strong>${escapar(l.orden || "Sin orden")}</strong><span>${muestra(l.piezas)} piezas</span></header><p class="cliente">${escapar(l.cliente || "Sin cliente")}</p><p class="desc">${escapar(l.descripcion || "")}</p><p class="gente">${escapar(nombrePersona(l.operador))}${l.supervisor ? ` · Supervisor ${escapar(nombrePersona(l.supervisor))}` : ""}</p><div class="datos-orden">${dato("Piezas", l.piezas)}${dato("Cajas", l.cajas)}${dato("Peso por caja", l.pesoCaja)}${dato("Peso total", l.peso, " kg")}${dato("Kilos de la orden", l.kgOrden, " kg")}${dato("Piezas de la orden", l.piezasOrden)}${dato("Producido de la orden", l.totalOrden)}${dato("Velocidad", l.velocidad)}${dato("Desp. ajuste", l.despAjuste, " kg")}${dato("Desp. impresión", l.despImp, " kg")}${dato("Desp. refinado", l.despRef, " kg")}${dato("Desp. laminación", l.despLam, " kg")}${dato("Desperdicio", l.desp, " kg")}${dato("T.M. espera", l.tmEspera, " h")}${dato("T.M. calidad", l.tmCalidad, " h")}${dato("T.M. ajuste", l.tmAjuste, " h")}${dato("Tiempo muerto", l.tm, " h")}<div><span>Cód. mantenimiento</span><strong>${escapar(l.codigo || "—")}</strong></div></div>${l.obs ? `<p class="obs">${escapar(l.obs)}</p>` : ""}</article>`;
   const bloques = ETIQUETAS.map((eti, i) => {
     const delDia = lineas.filter(l => l.dia === i);
-    const cards = delDia.map(l => `<article class="orden"><header><strong>Turno ${l.turno + 1}</strong><span>${escapar(l.orden || "")}</span></header><p class="cliente">${escapar(l.cliente || "Sin cliente")}</p><p class="desc">${escapar(l.descripcion || "")}</p><p class="gente">${escapar(nombrePersona(l.operador))}${l.supervisor ? ` · Supervisor ${escapar(nombrePersona(l.supervisor))}` : ""}</p><div class="datos-orden">${dato("Piezas", l.piezas)}${dato("Cajas", l.cajas)}${dato("Peso por caja", l.pesoCaja)}${dato("Peso total", l.peso, " kg")}${dato("Kilos de la orden", l.kgOrden, " kg")}${dato("Piezas de la orden", l.piezasOrden)}${dato("Producido de la orden", l.totalOrden)}${dato("Velocidad", l.velocidad)}${dato("Desp. ajuste", l.despAjuste, " kg")}${dato("Desp. impresión", l.despImp, " kg")}${dato("Desp. refinado", l.despRef, " kg")}${dato("Desp. laminación", l.despLam, " kg")}${dato("Desperdicio", l.desp, " kg")}${dato("T.M. espera", l.tmEspera, " h")}${dato("T.M. calidad", l.tmCalidad, " h")}${dato("T.M. ajuste", l.tmAjuste, " h")}${dato("Tiempo muerto", l.tm, " h")}<div><span>Cód. mantenimiento</span><strong>${escapar(l.codigo || "—")}</strong></div></div>${l.obs ? `<p class="obs">${escapar(l.obs)}</p>` : ""}</article>`).join("");
-    return `<section class="dia-orden"><h4>${escapar(eti)}</h4>${cards || `<p class="vacio-filtro">Sin captura</p>`}</section>`;
+    const turnos = [0, 1, 2].map(it => {
+      const del = delDia.filter(l => l.turno === it);
+      return `<section class="turno-orden"><h4>Turno ${it + 1}</h4>${del.map(tarjeta).join("") || `<p class="vacio-filtro">Sin órdenes</p>`}</section>`;
+    }).join("");
+    const cabeza = ETIQUETAS.length > 1 ? `<h3 class="sub">${escapar(eti)}</h3>` : "";
+    return cabeza + turnos;
   }).join("");
-  return `<h3 class="sub">Captura completa</h3><div class="ordenes">${bloques}</div>`;
+  return `<h3 class="sub">Órdenes por turno</h3><div class="ordenes">${bloques}</div>`;
 }
 function aplicarFoco() {
   const tabla = document.querySelector("#tablaMaquinas table.dias");
@@ -1628,7 +1634,7 @@ document.getElementById("btnActualizar").onclick = () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("bolseo-sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
 }
-const VERSION_TABLERO = "calendario-dia";
+const VERSION_TABLERO = "ordenes-turno";
 function revisarVersion() {
   fetch(location.pathname + "?rev=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(html => {
     const m = String(html || "").match(/VERSION_TABLERO = "([^"]+)"/);
