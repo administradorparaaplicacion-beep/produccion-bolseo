@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Áreas · Flexigrip</title>
+<style>
+  :root { color-scheme: light; --ink:#1c2430; --muted:#5c6b7a; --line:#d5dde6; --bg:#e8edf2; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.4 "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  .erp { display:grid; grid-template-columns:180px minmax(0, 1fr); min-height:100vh; }
+  .lado { background:#0e1c2f; color:#fff; padding:16px 12px; }
+  .logo-flexigrip { display:block; width:100%; height:auto; background:#fff; border-radius:6px; margin:0 0 10px; }
+  .marca b { display:block; font-size:15px; letter-spacing:.04em; }
+  .marca span { color:#b7c3d0; font-size:12px; }
+  .lado p { color:#b7c3d0; font-size:12px; }
+  .cuerpo { padding:16px; min-width:0; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  .sub { margin:0 0 14px; color:var(--muted); }
+  .areas { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:12px; }
+  .area { display:flex; flex-direction:column; background:#fff; border:1px solid var(--line); border-radius:10px; padding:12px; text-decoration:none; color:inherit; min-height:220px; }
+  .area:hover { box-shadow:0 8px 18px rgba(28,36,48,.12); }
+  .area img { width:100%; height:110px; object-fit:contain; background:#f4f7f8; border-radius:8px; }
+  .area img.negro { background:#0a0a0a; }
+  .area b { display:block; margin-top:10px; font-size:18px; }
+  .area span { display:block; margin-top:4px; color:var(--muted); }
+  .area em { display:block; margin-top:auto; padding-top:10px; font-style:normal; font-weight:700; color:#0e1c2f; }
+  .otras { margin-top:18px; }
+  .otras h2 { margin:0 0 8px; font-size:16px; }
+  .otras a { display:inline-block; margin:0 8px 8px 0; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 12px; color:inherit; text-decoration:none; font-weight:700; }
+  @media (max-width:800px) {
+    .erp { grid-template-columns:minmax(0, 1fr); }
+    .logo-flexigrip { width:160px; }
+  }
+</style>
+</head>
+<body>
+<div class="erp">
+  <aside class="lado">
+    <img class="logo-flexigrip" src="logo-flexigrip.png" alt="Flexigrip">
+    <div class="marca"><b>ÁREAS</b><span>Producción</span></div>
+    <p>Cada área abre su propio tablero. Los datos no se mezclan.</p>
+  </aside>
+  <main class="cuerpo">
+    <h1>Áreas de producción</h1>
+    <p class="sub">Elige un área. Cada tablero conserva sus máquinas, sus unidades y sus fechas.</p>
+    <div class="areas">
+      <a class="area" href="metas-appsheet-animada.html">
+        <img src="maquina-bolseo.png" alt="">
+        <b>Bolseo</b>
+        <span>Piezas y kilos de la hoja en vivo.</span>
+        <em>Abrir bolseo</em>
+      </a>
+      <a class="area" href="metas-impresion.html">
+        <img class="negro" src="maquina-impresion.png" alt="">
+        <b>Impresión</b>
+        <span>Metros y kilos del correo.</span>
+        <em>Abrir impresión</em>
+      </a>
+      <a class="area" href="metas-laminacion.html">
+        <img src="maquina-laminacion.png" alt="">
+        <b>Laminación</b>
+        <span>Metros y kilos del correo.</span>
+        <em>Abrir laminación</em>
+      </a>
+      <a class="area" href="metas-pouch.html">
+        <img class="negro" src="maquina-pouch.png" alt="">
+        <b>Pouch</b>
+        <span>Piezas y kilos del correo.</span>
+        <em>Abrir pouch</em>
+      </a>
+      <a class="area" href="metas-refinado.html">
+        <img src="maquina-refinado.png" alt="">
+        <b>Refinado</b>
+        <span>Metros y kilos del correo.</span>
+        <em>Abrir refinado</em>
+      </a>
+    </div>
+    <section class="otras">
+      <h2>Consultas aparte</h2>
+      <a href="ordenes.html">Consulta de órdenes</a>
+      <a id="linkCliente" href="produccion/index.html">Producción por cliente</a>
+    </section>
+  </main>
+</div>
+<script>
+if (location.hostname.endsWith("github.io")) document.getElementById("linkCliente").href = "index.html";
+</script>
+</body>
+</html>
