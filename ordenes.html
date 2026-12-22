@@ -60,7 +60,12 @@
   td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
   h2 { margin:16px 0 8px; font-size:16px; }
   .vacio { color:var(--muted); }
-  @media (max-width:800px) { .erp { grid-template-columns:minmax(0, 1fr); } .logo-flexigrip { width:160px; } }
+  .fotos-areas { display:grid; grid-template-columns:repeat(5, minmax(0, 1fr)); gap:8px; margin:12px 0 0; }
+  .fotos-areas figure { margin:0; background:#fff; border:1px solid var(--line); border-radius:8px; padding:8px; }
+  .fotos-areas img { display:block; width:100%; height:88px; object-fit:contain; background:#f4f7f8; border-radius:6px; }
+  .fotos-areas img.negro { background:#0a0a0a; }
+  .fotos-areas figcaption { margin-top:6px; font-weight:700; font-size:13px; }
+  @media (max-width:800px) { .erp { grid-template-columns:minmax(0, 1fr); } .logo-flexigrip { width:160px; } .fotos-areas { grid-template-columns:repeat(2, minmax(0, 1fr)); } }
 </style>
 </head>
 <body>
@@ -78,6 +83,13 @@
       <input id="q" type="search" placeholder="Orden, cliente o presentación" autocomplete="off">
     </div>
     <p class="estado" id="estado">Escribe al menos 3 letras de la orden, del cliente o de la presentación.</p>
+    <div class="fotos-areas" aria-label="Máquinas de cada área">
+      <figure><img src="maquina-bolseo.png" alt=""><figcaption>Bolseo</figcaption></figure>
+      <figure><img class="negro" src="maquina-impresion.png" alt=""><figcaption>Impresión</figcaption></figure>
+      <figure><img src="maquina-laminacion.png" alt=""><figcaption>Laminación</figcaption></figure>
+      <figure><img class="negro" src="maquina-pouch.png" alt=""><figcaption>Pouch</figcaption></figure>
+      <figure><img src="maquina-refinado.png" alt=""><figcaption>Refinado</figcaption></figure>
+    </div>
     <div id="resultado"></div>
   </main>
 </div>
