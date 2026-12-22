@@ -28,8 +28,20 @@
   .barra { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .modo { display:inline-flex; border:1px solid #c5d0da; border-radius:8px; overflow:hidden; background:#fff; }
   .barra-erp .modo button, .barra-erp .semana { border:0; border-radius:0; min-height:32px; padding:4px 10px; background:#fff; color:#102033; }
-  .semana { display:inline-flex; align-items:center; gap:8px; border:1px solid #c5d0da; border-radius:8px; font-weight:650; }
+  .semana { display:inline-flex; align-items:center; gap:8px; border:1px solid #c5d0da; border-radius:8px; font-weight:650; position:relative; }
   .semana input { border:0; font:inherit; background:transparent; }
+  #btnFecha { border:0; background:transparent; font:inherit; font-weight:650; color:#102033; min-height:28px; padding:0 2px; }
+  .cal-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:252px; padding:8px; background:#fff; border:1px solid #d5dde6; border-radius:8px; box-shadow:0 10px 24px rgba(16,32,51,.16); }
+  .cal-pop[hidden] { display:none; }
+  .cal-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; }
+  .cal-nav strong { font-size:13px; text-transform:capitalize; }
+  .cal-nav button, .cal-grid button { border:0; background:#f4f7f8; color:#102033; border-radius:6px; min-height:28px; padding:0; }
+  .cal-nav button { min-width:32px; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+  .cal-grid span { text-align:center; color:#5c6b7a; font-size:11px; font-weight:700; padding:2px 0; }
+  .cal-grid button { background:transparent; }
+  .cal-grid button.sel { background:#0e1c2f; color:#fff; }
+  .cal-grid button:disabled { color:#b7c2cc; background:transparent; }
   .barra-erp .modo button.activa { background:#0e1c2f; color:#fff; }
   main.trabajo { padding:10px 12px 28px; }
   section { margin:0 0 8px; padding:10px; background:#fff; border:1px solid #d5dde6; border-radius:8px; }
@@ -196,7 +208,12 @@
       <button type="button" id="btnDia" class="activa">Día</button>
       <button type="button" id="btnSemana">Semana</button>
     </div>
-    <label class="semana">Día <input type="date" id="fecha"></label>
+    <div class="semana">
+      <span>Día</span>
+      <button type="button" id="btnFecha" aria-expanded="false" aria-controls="calendarioDia"></button>
+      <input type="hidden" id="fecha">
+      <div id="calendarioDia" class="cal-pop" hidden></div>
+    </div>
   </div>
 </header>
 <main class="trabajo">
@@ -252,9 +269,67 @@ let dia = DATOS.hasta;
 let filtro = "todas";
 let elegida = "";
 const fecha = document.getElementById("fecha");
-fecha.min = DATOS.desde;
-fecha.max = DATOS.hasta;
 fecha.value = dia;
+
+const btnFecha = document.getElementById("btnFecha");
+const calendarioDia = document.getElementById("calendarioDia");
+let mesCal = null;
+function textoFecha(iso) {
+  const p = String(iso || "").split("-");
+  return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : "";
+}
+function pintarFecha() {
+  fecha.value = dia;
+  btnFecha.textContent = textoFecha(dia);
+}
+function pintarCalendario() {
+  const base = mesCal || diaDe(dia);
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const ultimo = new Date(y, m + 1, 0).getDate();
+  let celdas = "";
+  for (let i = 0; i < offset; i++) celdas += "<span></span>";
+  for (let d = 1; d <= ultimo; d++) {
+    const iso = isoDe(new Date(y, m, d));
+    const fuera = iso < DATOS.desde || iso > DATOS.hasta;
+    celdas += `<button type="button" data-iso="${iso}" class="${iso === dia ? "sel" : ""}"${fuera ? " disabled" : ""}>${d}</button>`;
+  }
+  calendarioDia.innerHTML = `<div class="cal-nav"><button type="button" data-mes="-1" aria-label="Mes anterior">‹</button><strong>${MESES[m]} ${y}</strong><button type="button" data-mes="1" aria-label="Mes siguiente">›</button></div><div class="cal-grid"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span>${celdas}</div>`;
+}
+function abrirCalendario() {
+  mesCal = diaDe(dia);
+  pintarCalendario();
+  calendarioDia.hidden = false;
+  btnFecha.setAttribute("aria-expanded", "true");
+}
+function cerrarCalendario() {
+  calendarioDia.hidden = true;
+  btnFecha.setAttribute("aria-expanded", "false");
+}
+btnFecha.onclick = e => {
+  e.stopPropagation();
+  if (calendarioDia.hidden) abrirCalendario();
+  else cerrarCalendario();
+};
+calendarioDia.onclick = e => {
+  e.stopPropagation();
+  const mesBtn = e.target.closest("[data-mes]");
+  if (mesBtn) {
+    const base = mesCal || diaDe(dia);
+    mesCal = new Date(base.getFullYear(), base.getMonth() + Number(mesBtn.dataset.mes), 1);
+    pintarCalendario();
+    return;
+  }
+  const diaBtn = e.target.closest("[data-iso]");
+  if (!diaBtn || diaBtn.disabled) return;
+  modo = "dia";
+  dia = diaBtn.dataset.iso;
+  elegida = "";
+  cerrarCalendario();
+  pintar();
+};
+document.addEventListener("click", cerrarCalendario);
 function miles(n) {
   if (n == null || !Number.isFinite(Number(n))) return "—";
   return Math.round(Number(n)).toLocaleString("es-MX");
@@ -352,6 +427,7 @@ function barra(nombre, total, max, pct, maq, kg) {
   return `<button type="button" class="barra-g" data-maq="${esc(maq)}"><span class="nom">${esc(nombre)}</span><span class="pista"><span class="relleno ${color}" style="--w:${total ? w : 0}%"></span></span><span class="val"><b>${miles(total)}</b><em class="${color}">${entero(pct)}</em><em class="c-kg">${miles(kg)} kg</em></span></button>`;
 }
 function pintar() {
+  pintarFecha();
   const f = diaDe(dia);
   const semanaDias = diasSemana();
   const semana = semanaDias.reduce((s, iso) => s + totalDia(iso), 0);
@@ -482,10 +558,6 @@ document.getElementById("btnSemana").onclick = () => { modo = "semana"; elegida 
 document.getElementById("btnMaquina").onclick = () => { vista = "maquina"; elegida = ""; pintar(); };
 document.getElementById("btnGraficas").onclick = () => { vista = "graficas"; elegida = ""; pintar(); };
 document.getElementById("btnOperador").onclick = () => { vista = "operadores"; elegida = ""; pintar(); };
-fecha.onchange = e => {
-  if (!e.target.value || e.target.value < DATOS.desde || e.target.value > DATOS.hasta) return;
-  modo = "dia"; dia = e.target.value; elegida = ""; pintar();
-};
 document.querySelectorAll("#filtros .chip").forEach(b => b.onclick = () => { filtro = b.dataset.filtro; pintar(); });
 document.getElementById("busca").oninput = () => pintar();
 pintar();
