@@ -32,8 +32,20 @@
   .tablero button.activa, .tablero #btnActualizar { background:var(--accent); color:#fff; border-color:var(--accent); }
   #btnActualizar { font-weight:650; }
   #btnActualizar:disabled { opacity:.7; }
-  .semana { display:inline-flex; align-items:center; gap:8px; font-weight:650; background:#fff; color:var(--ink); }
+  .semana { display:inline-flex; align-items:center; gap:8px; font-weight:650; background:#fff; color:var(--ink); position:relative; }
   .semana input { border:0; font:inherit; background:transparent; color:inherit; }
+  #btnFecha { border:0; background:transparent; font:inherit; font-weight:650; color:inherit; min-height:28px; padding:0 2px; }
+  .cal-pop { position:absolute; right:0; top:calc(100% + 6px); z-index:30; width:252px; padding:8px; background:#fff; border:1px solid #d5dde6; border-radius:8px; box-shadow:0 10px 24px rgba(16,32,51,.16); }
+  .cal-pop[hidden] { display:none; }
+  .cal-nav { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:0 0 6px; }
+  .cal-nav strong { font-size:13px; text-transform:capitalize; }
+  .barra-erp .barra .cal-pop button, .cal-nav button, .cal-grid button { border:0; background:#f4f7f8; color:#102033; border-radius:6px; min-height:28px; min-width:0; padding:0; }
+  .cal-nav button { min-width:32px; }
+  .cal-grid { display:grid; grid-template-columns:repeat(7, 1fr); gap:2px; }
+  .cal-grid span { text-align:center; color:#5c6b7a; font-size:11px; font-weight:700; padding:2px 0; }
+  .barra-erp .barra .cal-grid button, .cal-grid button { background:transparent; }
+  .barra-erp .barra .cal-grid button.sel, .cal-grid button.sel { background:#0e1c2f; color:#fff; }
+  .cal-grid button:disabled { color:#b7c2cc; background:transparent; }
   .estado { margin:0 0 12px; color:var(--muted); white-space:pre-line; }
   .pulso { display:grid; grid-template-columns:1.25fr 132px 1fr 1fr 1fr 148px; gap:12px; margin:0 0 14px; }
   .pulso article { background:#fff; border-radius:16px; box-shadow:0 8px 22px rgba(28,36,48,.07); padding:14px 16px; min-height:112px; }
@@ -436,7 +448,12 @@
       <button type="button" id="btnModoDia" class="activa">Día</button>
       <button type="button" id="btnModoSemana">Semana</button>
     </div>
-    <label class="semana">Día <input type="date" id="semana" value="2026-12-16"></label>
+    <div class="semana">
+      <span>Día</span>
+      <button type="button" id="btnFecha" aria-expanded="false" aria-controls="calendarioDia"></button>
+      <input type="hidden" id="semana">
+      <div id="calendarioDia" class="cal-pop" hidden></div>
+    </div>
     <button type="button" id="btnActualizar">Actualizar</button>
   </div>
 </header>
@@ -1506,6 +1523,7 @@ function cargar(iso) {
   const partesDia = iso.split("-").map(Number);
   indiceDia = (new Date(partesDia[0], partesDia[1] - 1, partesDia[2]).getDay() + 6) % 7;
   document.getElementById("semana").value = diaIso;
+  pintarFecha();
   const viva = armarSemana(lunes);
   const hayCaptura = viva && viva.some(m => m.total);
   listaSemana = hayCaptura ? viva : (SEMANAS[lunes] || []);
@@ -1533,7 +1551,71 @@ document.querySelectorAll("#filtros .chip").forEach(b => {
   b.onclick = () => { filtro = b.dataset.filtro; pintar(); };
 });
 document.getElementById("busca").oninput = () => pintar();
-document.getElementById("semana").onchange = e => cargar(e.target.value);
+
+const btnFecha = document.getElementById("btnFecha");
+const calendarioDia = document.getElementById("calendarioDia");
+let mesCal = null;
+function textoFecha(iso) {
+  const p = String(iso || "").split("-");
+  return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : "";
+}
+function pintarFecha() {
+  const iso = diaIso || document.getElementById("semana").value;
+  document.getElementById("semana").value = iso;
+  btnFecha.textContent = textoFecha(iso);
+}
+function diaLocal(iso) {
+  const p = String(iso).split("-").map(Number);
+  return new Date(p[0], p[1] - 1, p[2]);
+}
+function isoLocal(d) {
+  return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+}
+function pintarCalendario() {
+  const elegido = diaIso || document.getElementById("semana").value;
+  const base = mesCal || diaLocal(elegido);
+  const y = base.getFullYear();
+  const m = base.getMonth();
+  const offset = (new Date(y, m, 1).getDay() + 6) % 7;
+  const ultimo = new Date(y, m + 1, 0).getDate();
+  let celdas = "";
+  for (let i = 0; i < offset; i++) celdas += "<span></span>";
+  for (let d = 1; d <= ultimo; d++) {
+    const iso = isoLocal(new Date(y, m, d));
+    celdas += `<button type="button" data-iso="${iso}" class="${iso === elegido ? "sel" : ""}">${d}</button>`;
+  }
+  calendarioDia.innerHTML = `<div class="cal-nav"><button type="button" data-mes="-1" aria-label="Mes anterior">‹</button><strong>${MESES[m]} ${y}</strong><button type="button" data-mes="1" aria-label="Mes siguiente">›</button></div><div class="cal-grid"><span>lu</span><span>ma</span><span>mi</span><span>ju</span><span>vi</span><span>sá</span><span>do</span>${celdas}</div>`;
+}
+function abrirCalendario() {
+  mesCal = diaLocal(diaIso || document.getElementById("semana").value);
+  pintarCalendario();
+  calendarioDia.hidden = false;
+  btnFecha.setAttribute("aria-expanded", "true");
+}
+function cerrarCalendario() {
+  calendarioDia.hidden = true;
+  btnFecha.setAttribute("aria-expanded", "false");
+}
+btnFecha.onclick = e => {
+  e.stopPropagation();
+  if (calendarioDia.hidden) abrirCalendario();
+  else cerrarCalendario();
+};
+calendarioDia.onclick = e => {
+  e.stopPropagation();
+  const mesBtn = e.target.closest("[data-mes]");
+  if (mesBtn) {
+    const base = mesCal || diaLocal(diaIso);
+    mesCal = new Date(base.getFullYear(), base.getMonth() + Number(mesBtn.dataset.mes), 1);
+    pintarCalendario();
+    return;
+  }
+  const diaBtn = e.target.closest("[data-iso]");
+  if (!diaBtn) return;
+  cerrarCalendario();
+  cargar(diaBtn.dataset.iso);
+};
+document.addEventListener("click", cerrarCalendario);
 document.getElementById("btnModoDia").onclick = () => verDia(diaIso);
 document.getElementById("btnModoSemana").onclick = verSemana;
 document.getElementById("btnActualizar").onclick = () => {
@@ -1546,7 +1628,7 @@ document.getElementById("btnActualizar").onclick = () => {
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("bolseo-sw.js", { updateViaCache: "none" }).then(reg => reg.update()).catch(() => {});
 }
-const VERSION_TABLERO = "abre-y-actualiza";
+const VERSION_TABLERO = "calendario-dia";
 function revisarVersion() {
   fetch(location.pathname + "?rev=" + Date.now(), { cache: "no-store" }).then(r => r.ok ? r.text() : "").then(html => {
     const m = String(html || "").match(/VERSION_TABLERO = "([^"]+)"/);
