@@ -35,7 +35,9 @@
     font-size: 15.5px;
     line-height: 1.45;
   }
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 72px; }
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 56px 20px 72px; }
+  .volver-areas { position: fixed; top: 0; left: 0; right: 0; z-index: 30; background: #0e1c2f; padding: 10px 16px; }
+  .volver-areas a { color: #fff; font-weight: 700; text-decoration: none; }
   header.top { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; margin-bottom: 18px; }
   .logo-flexigrip { display: block; width: 220px; max-width: 100%; height: auto; margin: 0 0 12px; }
   .marca-tablero { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
@@ -323,6 +325,9 @@
 </style>
 </head>
 <body>
+<nav class="volver-areas no-print" aria-label="Menú de áreas">
+  <a id="linkAreas" href="hub.html">Áreas</a>
+</nav>
 <div class="wrap">
   <header class="top">
     <div>
@@ -1793,6 +1798,8 @@ function abrirReporte() {
   cargar(false);
   if (!window.__reloj) window.__reloj = setInterval(() => cargar(false), 20000);
 }
+const linkAreas = document.getElementById("linkAreas");
+if (linkAreas && location.pathname.includes("/produccion/")) linkAreas.href = "../hub.html";
 abrirReporte();
 </script>
 </body>
