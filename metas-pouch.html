@@ -495,6 +495,8 @@ function pintar() {
     b.classList.toggle("activa", filtro === b.dataset.filtro);
   });
   const enFicha = vista === "maquina" && !!elegida;
+  document.getElementById("tableroErp").classList.toggle("oculto", enFicha);
+  document.getElementById("estado").classList.toggle("oculto", enFicha);
   document.getElementById("prodDia").classList.toggle("oculto", enFicha);
   document.getElementById("filtros").classList.toggle("oculto", vista !== "maquina" || enFicha);
   document.getElementById("figurasSeccion").classList.toggle("oculto", vista !== "maquina" || enFicha);
@@ -506,7 +508,7 @@ function pintar() {
   document.getElementById("btnOperador").classList.toggle("activa", vista === "operadores");
   document.getElementById("tituloGraficas").textContent = modo === "semana" ? "Producción de la semana" : "Producción del día";
   document.getElementById("figuras").innerHTML = visibles.map((m, i) => `<button type="button" class="fig ${tono(m)}" data-maq="${esc(m.nombre)}" style="animation-delay:${Math.min(i, 12) * 30}ms"><span class="placa"><img src="${FOTO}" alt=""></span><span class="nm">${esc(m.nombre)}</span><span class="pct">${entero(m.pct)}</span><span class="dt">${miles(m.total)} piezas</span><span class="kg">${miles(m.kg)} kg</span><span class="extra">${esc(m.turnos.map(t => t.op).filter(Boolean).slice(0, 2).join(" · ") || "—")}</span></button>`).join("") || `<p class="vacio-filtro">Nada con ese filtro.</p>`;
-  document.querySelectorAll("#figuras [data-maq]").forEach(el => el.onclick = () => { elegida = el.dataset.maq; vista = "maquina"; pintar(); });
+  document.querySelectorAll("#figuras [data-maq]").forEach(el => el.onclick = () => { elegida = el.dataset.maq; vista = "maquina"; pintar(); window.scrollTo(0, 0); });
   const ordenadas = [...visibles].sort((a, b) => grupo(a.pct) - grupo(b.pct) || b.total - a.total);
   const maxM = Math.max(1, ...ordenadas.map(m => m.total));
   let previo = "";
@@ -528,11 +530,11 @@ function pintar() {
     return titulo + barra(o.nombre + " · " + o.maquina, o.total, maxO, o.pct, o.maquina, o.kg);
   }).join("") || `<p class="vacio-filtro">Nada con ese filtro.</p>`;
   document.getElementById("tablaOperadores").innerHTML = opOrd.length ? `<table><thead><tr><th>Operador</th><th>Máquina</th><th class="num">Piezas</th><th class="num">%</th><th class="num">Kilos</th></tr></thead><tbody>${opOrd.map(o => `<tr data-maq="${esc(o.maquina)}"><td>${esc(o.nombre)}</td><td>${esc(o.maquina)}</td><td class="num c-mil">${miles(o.total)}</td><td class="num ${clase(o.pct)}">${entero(o.pct)}</td><td class="num c-kg">${miles(o.kg)}</td></tr>`).join("")}</tbody></table>` : "";
-  document.querySelectorAll(".barra-g, #tablaOperadores tr[data-maq]").forEach(el => el.onclick = () => { if (el.dataset.maq) { elegida = el.dataset.maq; vista = "maquina"; pintar(); } });
+  document.querySelectorAll(".barra-g, #tablaOperadores tr[data-maq]").forEach(el => el.onclick = () => { if (el.dataset.maq) { elegida = el.dataset.maq; vista = "maquina"; pintar(); window.scrollTo(0, 0); } });
   const actual = maquinas.find(m => m.nombre === elegida);
   document.getElementById("tablaMaquinas").innerHTML = actual ? ficha(actual, semanaDias) : "";
   const volver = document.getElementById("volver");
-  if (volver) volver.onclick = () => { elegida = ""; pintar(); };
+  if (volver) volver.onclick = () => { elegida = ""; pintar(); window.scrollTo(0, 0); };
   document.getElementById("estado").textContent = "Correo del 21 de diciembre. Piezas y kilos al " + largo(DATOS.hasta) + " de 2026. La meta del mes es 10,000,000 piezas.";
 }
 const CAMPOS = ["Desperdicio ajuste", "Desperdicio impresión", "Desperdicio laminación", "Desperdicio tira", "Desperdicio corte", "Desperdicio refinado", "Desperdicio reportado", "Propio"];
@@ -588,7 +590,7 @@ function ficha(m, semanaDias) {
     return `<td class="num ${clase(p)}">${entero(p)}</td>`;
   }).join("");
   const otro = m.turnos[3] && m.turnos[3].pz ? `<p class="estado">Otros turnos: ${miles(m.turnos[3].pz)} piezas${m.turnos[3].op ? " · " + esc(m.turnos[3].op) : ""}.</p>` : "";
-  return `<div class="ficha-top"><button type="button" class="volver" id="volver">Máquinas</button><div class="ficha-id"><img src="${FOTO}" alt="Totani"><h3>${esc(m.nombre)}</h3></div></div><div class="detalle-dash"><article class="widget dona-caja"><div class="dona ${tono(m)}" style="--p:${arco}"><div><strong>${entero(m.pct)}</strong><span>máquina</span></div></div></article><article class="widget"><h3>Por turno</h3>${barrasT}</article><article class="widget"><h3>Por día</h3>${barrasD}</article></div><div class="turnos">${turnos}</div><table><thead><tr><th>Día</th><th class="num">Turno 1</th><th class="num">Turno 2</th><th class="num">Turno 3</th><th class="num">Piezas</th><th class="num">Kilos</th></tr></thead><tbody>${columnas}</tbody><tfoot><tr><td>Total</td>${pies}<td class="num">${miles(piezas(tres))}</td><td class="num c-kg">${miles(kilosDe(m.turnos))}</td></tr><tr><td>Meta</td>${metas}<td class="num">${tres.some(t => t.meta) ? miles(tres.reduce((s, t) => s + (t.meta || 0), 0)) : "—"}</td><td class="num">—</td></tr><tr><td>Porcentaje</td>${pcts}<td class="num ${tono(m)}">${entero(m.pct)}</td><td class="num">—</td></tr></tfoot></table><div class="pct-maq ${tono(m)}"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></div>${otro}${fichaOrdenes(m, semanaDias)}`;
+  return `<div class="ficha-top"><button type="button" class="volver" id="volver">Máquinas</button><div class="ficha-id"><img src="${FOTO}" alt="Totani"><h3>${esc(m.nombre)}</h3></div></div>${fichaOrdenes(m, semanaDias)}<div class="detalle-dash"><article class="widget dona-caja"><div class="dona ${tono(m)}" style="--p:${arco}"><div><strong>${entero(m.pct)}</strong><span>máquina</span></div></div></article><article class="widget"><h3>Por turno</h3>${barrasT}</article><article class="widget"><h3>Por día</h3>${barrasD}</article></div><div class="turnos">${turnos}</div><table><thead><tr><th>Día</th><th class="num">Turno 1</th><th class="num">Turno 2</th><th class="num">Turno 3</th><th class="num">Piezas</th><th class="num">Kilos</th></tr></thead><tbody>${columnas}</tbody><tfoot><tr><td>Total</td>${pies}<td class="num">${miles(piezas(tres))}</td><td class="num c-kg">${miles(kilosDe(m.turnos))}</td></tr><tr><td>Meta</td>${metas}<td class="num">${tres.some(t => t.meta) ? miles(tres.reduce((s, t) => s + (t.meta || 0), 0)) : "—"}</td><td class="num">—</td></tr><tr><td>Porcentaje</td>${pcts}<td class="num ${tono(m)}">${entero(m.pct)}</td><td class="num">—</td></tr></tfoot></table><div class="pct-maq ${tono(m)}"><span>Porcentaje por máquina</span><strong>${entero(m.pct)}</strong></div>${otro}`;
 }
 document.getElementById("btnDia").onclick = () => { modo = "dia"; elegida = ""; pintar(); };
 document.getElementById("btnSemana").onclick = () => { modo = "semana"; elegida = ""; pintar(); };
