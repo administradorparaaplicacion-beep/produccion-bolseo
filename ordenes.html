@@ -297,9 +297,14 @@ function detalle() {
   const cerrar = document.getElementById("cerrarFicha");
   if (cerrar) cerrar.onclick = () => { filaVista = null; detalle(); };
 }
+function ordenCompleta(q, orden) {
+  const completa = String(orden || "").toUpperCase();
+  const sinPrefijo = completa.startsWith("OT") ? completa.slice(2) : completa;
+  return q === completa || q === sinPrefijo;
+}
 function pintar() {
   const q = document.getElementById("q").value.trim().toUpperCase();
-  if (abierta && q === abierta) {
+  if (abierta && ordenCompleta(q, abierta)) {
     detalle();
     return;
   }
@@ -310,10 +315,8 @@ function pintar() {
     return;
   }
   const halladas = ordenesQueCoinciden(q);
-  if (!forzarLista && halladas.length === 1) {
-    const orden = halladas[0].orden;
-    document.getElementById("q").value = orden;
-    abrir(orden);
+  if (!forzarLista && halladas.length === 1 && ordenCompleta(q, halladas[0].orden)) {
+    abrir(halladas[0].orden);
     return;
   }
   forzarLista = false;
