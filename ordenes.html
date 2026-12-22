@@ -111,7 +111,10 @@ const FOTOS = {
   refinado: "maquina-refinado.png",
 };
 function fotoDe(area) {
-  return "";
+  const src = FOTOS[area];
+  if (!src) return "";
+  const negro = area === "impresion" || area === "pouch" ? ' class="negro"' : "";
+  return `<img${negro} src="${src}" alt="">`;
 }
 let abierta = "";
 let areaVista = "todas";
