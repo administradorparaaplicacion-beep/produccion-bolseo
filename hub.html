@@ -28,9 +28,9 @@
   .otras { margin-top:18px; }
   .otras h2 { margin:0 0 8px; font-size:16px; }
   .otras .areas { grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); }
-  .area .lupa-card { display:grid; place-items:center; height:110px; margin:0; background:#f4f7f8; border-radius:8px; color:inherit; }
-  .area .lupa-card svg { width:72px; height:72px; transition: transform .18s ease; }
-  .area:hover .lupa-card svg, .area:focus-visible .lupa-card svg { transform: rotate(-16deg) scale(1.08); }
+  .area .lupa-card { display:grid; place-items:center; height:140px; margin:0; background:#f4f4f4; border-radius:8px; color:inherit; overflow:hidden; }
+  .area .lupa-card img { width:100%; height:140px; object-fit:contain; transition: transform .18s ease; }
+  .area:hover .lupa-card img, .area:focus-visible .lupa-card img { transform: scale(1.06); }
   @media (max-width:800px) {
     .erp { grid-template-columns:minmax(0, 1fr); }
     .logo-flexigrip { width:160px; }
@@ -84,10 +84,7 @@
       <div class="areas">
         <a class="area" href="ordenes.html">
           <span class="lupa-card" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#0e1c2f" stroke-width="2" stroke-linecap="round">
-              <circle cx="10.5" cy="10.5" r="6.2"></circle>
-              <path d="M15.2 15.2 L20.2 20.2"></path>
-            </svg>
+            <img src="lupa-interactiva.png" alt="">
           </span>
           <b>Consulta de órdenes</b>
           <span>Busca una orden y ve lo producido en cada área.</span>
@@ -95,10 +92,7 @@
         </a>
         <a class="area" id="linkCliente" href="produccion/index.html">
           <span class="lupa-card" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="#0e1c2f" stroke-width="2" stroke-linecap="round">
-              <circle cx="10.5" cy="10.5" r="6.2"></circle>
-              <path d="M15.2 15.2 L20.2 20.2"></path>
-            </svg>
+            <img src="lupa-interactiva.png" alt="">
           </span>
           <b>Producción por cliente</b>
           <span>Piezas y kilos de bolseo, por cliente y por máquina.</span>
