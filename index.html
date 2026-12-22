@@ -1347,11 +1347,27 @@ function fechaCsv(s) {
   return new Date(anio, Number(m[2]) - 1, Number(m[1]));
 }
 
+function indiceFechaCsv(tabla) {
+  const head = (tabla[0] || []).map(c => String(c || "").trim().toUpperCase());
+  const nombrada = head.indexOf("FECHA");
+  if (nombrada >= 0) return nombrada;
+  let mejor = -1;
+  let mejorN = 0;
+  for (let c = 0; c < head.length; c++) {
+    let n = 0;
+    for (let r = 1; r < Math.min(tabla.length, 40); r++) {
+      if (fechaCsv(tabla[r] && tabla[r][c])) n++;
+    }
+    if (n > mejorN) { mejorN = n; mejor = c; }
+  }
+  return mejorN >= 5 ? mejor : -1;
+}
+
 function filasDeCsv(texto) {
   const tabla = partirCsv(texto);
   if (tabla.length < 2) return [];
   const head = tabla[0].map(c => String(c || "").trim());
-  const iFecha = head.indexOf("FECHA");
+  const iFecha = indiceFechaCsv(tabla);
   const iCliente = head.indexOf("CLIENTE");
   const iOrden = head.indexOf("ORDEN");
   const iPiezas = head.indexOf("CANTIDAD PIEZAS");
